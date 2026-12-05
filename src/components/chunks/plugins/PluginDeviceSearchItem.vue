@@ -1,6 +1,9 @@
 <script>
+import DeviceAuthChip from '../device/DeviceAuthChip.vue'
+
 export default {
   name: 'PluginDeviceSearchItem',
+  components: {DeviceAuthChip},
   props: {
     item: {
       type: Object,
@@ -37,7 +40,11 @@ export default {
       {{ item.name }}
     </template>
     <template #subtitle>
-      {{ item.external_id }}
+      <span v-if="item.title">{{ item.title }} · </span>{{ item.external_id }}
+      <DeviceAuthChip
+        class="ml-2"
+        :state="item.auth_state"
+      />
     </template>
     <template
       #text

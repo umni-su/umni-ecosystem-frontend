@@ -1,11 +1,11 @@
 <script>
-import ModalDialog from '../ModalDialog.vue'
 import {createSuccessNotification} from '../../../js/helpers/notificationHelper.js'
 import DeviceCardCharacteristicItem from './DeviceCardCharacteristicItem.vue'
+import DeviceAuthChip from './DeviceAuthChip.vue'
 
 export default {
   name: 'DeviceInfoCard',
-  components: {DeviceCardCharacteristicItem, ModalDialog},
+  components: {DeviceCardCharacteristicItem, DeviceAuthChip},
   props: {
     device: {
       type: Object,
@@ -14,9 +14,7 @@ export default {
   },
   data() {
     return {
-      showForm: false,
-      src: null,
-      title: null
+      src: null
     }
   },
   computed: {
@@ -35,6 +33,10 @@ export default {
     online() {
       return this.device?.online
     },
+    authState() {
+      if (!this.online) return null
+      return this.device?.meta?.umni?.auth ?? null
+    },
     memoryUsage() {
       return 100 - (this.device?.free_heap * 100 / this.device.total_heap)
     },
@@ -43,14 +45,6 @@ export default {
       if (this.memoryUsage > 50 && this.memoryUsage < 75) return 'orange'
       if (this.memoryUsage > 75) return 'red'
       return 'grey'
-    }
-  },
-  watch: {
-    device: {
-      deep: true,
-      handler(device) {
-        this.title = device.title
-      }
     }
   },
   async created() {
@@ -65,18 +59,6 @@ export default {
       })
       if (ok) {
         await this.getImage()
-      }
-    },
-    openEditModal() {
-      this.showForm = !this.showForm
-    },
-    async save() {
-      const res = await this.$store.dispatch('devices/updateDevice', {
-        id: this.device.id,
-        title: this.device.title
-      })
-      if (res) {
-        this.$store.commit('addNotification', createSuccessNotification(this.$t('Saved')))
       }
     },
     async getImage() {
@@ -111,13 +93,6 @@ export default {
         :text="typeStr"
       />
       <VSheet>
-        <VBtn
-          density="comfortable"
-          variant="plain"
-          icon="mdi-pencil"
-          color="default"
-          @click="openEditModal"
-        />
         <VMenu>
           <template #activator="{props}">
             <VBtn
@@ -148,22 +123,6 @@ export default {
             />
           </VList>
         </VMenu>
-        <ModalDialog
-          v-model="showForm"
-          :title="$t('Device info')"
-        >
-          <VTextField
-            v-model="device.title"
-            :label="$t('Title')"
-          />
-          <template #actions>
-            <VBtn
-              prepend-icon="mdi-content-save"
-              :text="$t('Save')"
-              @click="save"
-            />
-          </template>
-        </ModalDialog>
       </VSheet>
     </VCardSubtitle>
     <VCardSubtitle>
@@ -193,6 +152,26 @@ export default {
             prepend-icon="mdi-circle"
             :text="online ? $t('Online') : $t('Offline')"
           />
+        </template>
+      </DeviceCardCharacteristicItem>
+      <DeviceCardCharacteristicItem
+        v-if="authState"
+        class="mb-2"
+        icon="mdi-shield-key"
+        :title="$t('Access')"
+      >
+        <template #value>
+          <DeviceAuthChip :state="authState" />
+        </template>
+      </DeviceCardCharacteristicItem>
+      <DeviceCardCharacteristicItem
+        v-if="device.fw_ver"
+        class="mb-2"
+        icon="mdi-chip"
+        :title="$t('Firmware')"
+      >
+        <template #value>
+          {{ device.fw_ver }}
         </template>
       </DeviceCardCharacteristicItem>
       <DeviceCardCharacteristicItem
