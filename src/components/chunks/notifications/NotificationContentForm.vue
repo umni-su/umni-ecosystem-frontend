@@ -13,7 +13,8 @@ export default {
   emits: ['update:model-value'],
   data() {
     return {
-      message: {}
+      message: {},
+      variablesHint: '{{ rule.name }}, {{ sensor.value }}, {{ event.url }}'
     }
   },
   created() {
@@ -48,7 +49,7 @@ export default {
       v-model="message.message"
       class="mb-4"
       :label="$t('Message')"
-      :hint="$t('Variables like {{ rule.name }}, {{ sensor.value }}, {{ event.url }}')"
+      :hint="$t('Variables') + ': ' + variablesHint"
       persistent-hint
     />
     <VSelect

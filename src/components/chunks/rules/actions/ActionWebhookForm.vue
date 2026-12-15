@@ -8,6 +8,11 @@ export default {
     }
   },
   emits: ['update:model-value'],
+  data() {
+    return {
+      variablesHint: '{{ rule.name }}, {{ trigger.value }}, {{ event.url }}'
+    }
+  },
   methods: {
     isUrl(v) {
       const re = /https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&/=]*)/
@@ -58,7 +63,7 @@ export default {
       class="mt-2"
       rows="4"
       :label="$t('Body template')"
-      :hint="$t('Variables like {{ rule.name }}, {{ trigger.value }}, {{ event.url }}')"
+      :hint="$t('Variables') + ': ' + variablesHint"
       persistent-hint
     />
     <VRow class="mt-2">
