@@ -100,14 +100,14 @@ export default {
 .close {
   position: absolute;
   top: -10px;
-  right: calc(50% - 12px);
+  right: -10px;
   z-index: 100;
 }
 
 .edit {
   position: absolute;
-  bottom: -10px;
-  right: calc(50% - 12px);
+  top: -10px;
+  left: -10px;
   z-index: 100;
 }
 

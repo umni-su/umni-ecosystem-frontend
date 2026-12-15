@@ -6,7 +6,7 @@
     :edit="false"
   >
     <template #handle>
-      <!-- Source handle (выход) -->
+      <!-- Source handles (выход) -->
       <Handle
         id="output"
         class="handler bg-primary"
@@ -14,7 +14,13 @@
         position="right"
         :connectable="true"
       />
-
+      <Handle
+        id="output-bottom"
+        class="handler bg-primary"
+        type="source"
+        position="bottom"
+        :connectable="true"
+      />
     </template>
   </RuleNodeWrapper>
 

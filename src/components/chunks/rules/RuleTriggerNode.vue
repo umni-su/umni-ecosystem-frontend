@@ -13,10 +13,24 @@
         :connectable="true"
       />
       <Handle
+        id="input-bottom"
+        class="handler bg-primary"
+        type="target"
+        position="bottom"
+        :connectable="true"
+      />
+      <Handle
         id="output"
         class="handler bg-purple"
         type="source"
         position="right"
+        :connectable="true"
+      />
+      <Handle
+        id="output-bottom"
+        class="handler bg-purple"
+        type="source"
+        position="bottom"
         :connectable="true"
       />
     </template>

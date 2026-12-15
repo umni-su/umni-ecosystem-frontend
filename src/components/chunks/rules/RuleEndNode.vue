@@ -12,7 +12,13 @@
         position="left"
         :connectable="true"
       />
-
+      <Handle
+        id="input-bottom"
+        class="handler bg-pink"
+        type="target"
+        position="bottom"
+        :connectable="true"
+      />
     </template>
   </RuleNodeWrapper>
 

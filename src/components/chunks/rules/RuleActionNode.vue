@@ -5,13 +5,37 @@
     @on-edit-node="opened = true"
   >
     <template #handle>
-      <!-- Target handle (вход) -->
+      <!-- Target handles (вход) -->
       <Handle
         id="input"
         class="handler bg-secondary"
         type="target"
         position="left"
         :connectable="true"
+      />
+      <Handle
+        id="input-bottom"
+        class="handler bg-secondary"
+        type="target"
+        position="bottom"
+        :connectable="true"
+        :style="{ left: '35%' }"
+      />
+      <!-- Source handles (выход), чтобы можно было строить цепочки действий -->
+      <Handle
+        id="output"
+        class="handler bg-purple"
+        type="source"
+        position="right"
+        :connectable="true"
+      />
+      <Handle
+        id="output-bottom"
+        class="handler bg-purple"
+        type="source"
+        position="bottom"
+        :connectable="true"
+        :style="{ left: '65%' }"
       />
     </template>
     <VSheet

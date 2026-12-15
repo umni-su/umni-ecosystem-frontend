@@ -5,7 +5,7 @@
     @on-edit-node="opened=true"
   >
     <template #handle>
-      <!-- Source handle (выход) -->
+      <!-- Source handles (выход): справа и снизу -->
       <Handle
         id="output-true"
         class="handler bg-success"
@@ -22,14 +22,38 @@
         :connectable="true"
         :style="{ top: '80%', backgroundColor: 'red' }"
       />
-      <!-- Target handle (вход) -->
+      <Handle
+        id="output-true-bottom"
+        class="handler bg-success"
+        type="source"
+        position="bottom"
+        :connectable="true"
+        :style="{ left: '30%', backgroundColor: 'green' }"
+      />
+      <Handle
+        id="output-false-bottom"
+        class="handler bg-error"
+        type="source"
+        position="bottom"
+        :connectable="true"
+        :style="{ left: '70%', backgroundColor: 'red' }"
+      />
+      <!-- Target handles (вход): слева и снизу -->
       <Handle
         id="input"
         class="handler bg-purple"
         type="target"
         position="left"
         :connectable="true"
-        :style="{  backgroundColor: 'purple' }"
+        :style="{ backgroundColor: 'purple' }"
+      />
+      <Handle
+        id="input-bottom"
+        class="handler bg-purple"
+        type="target"
+        position="bottom"
+        :connectable="true"
+        :style="{ left: '50%', backgroundColor: 'purple' }"
       />
     </template>
 

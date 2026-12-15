@@ -82,20 +82,24 @@ export default {
     return {
       edit: false,
       connectionPorts: {
-        output: ['input'],
-        input: ['output', 'output-true', 'output-false'],
-        'output-true': ['input'],
-        'output-false': ['input']
+        output: ['input', 'input-bottom'],
+        'output-bottom': ['input', 'input-bottom'],
+        'output-true': ['input', 'input-bottom'],
+        'output-false': ['input', 'input-bottom'],
+        'output-true-bottom': ['input', 'input-bottom'],
+        'output-false-bottom': ['input', 'input-bottom'],
+        input: ['output', 'output-bottom', 'output-true', 'output-false'],
+        'input-bottom': ['output', 'output-bottom', 'output-true', 'output-false']
       },
       connectionRules: {
         // Какие типы узлов можно соединять
-        trigger: ['condition'],
+        trigger: ['condition', 'action', 'end'],
         end: ['start', 'condition', 'device', 'action', 'camera'],
-        start: ['end', 'trigger'],
+        start: ['end', 'trigger', 'condition', 'action'],
         condition: ['trigger', 'condition', 'device', 'action', 'camera', 'end'],
-        device: ['action'],
-        camera: ['action'],
-        action: ['device', 'camera', 'condition', 'trigger']
+        device: ['action', 'end'],
+        camera: ['action', 'end'],
+        action: ['action', 'condition', 'trigger', 'device', 'camera', 'end']
       },
       nodeTypes: markRaw({
         trigger: RuleTriggerNode,
