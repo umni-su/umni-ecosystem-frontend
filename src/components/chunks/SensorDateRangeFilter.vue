@@ -4,58 +4,61 @@ import DateRangePicker from './DateRangePicker.vue'
 export default {
   name: 'SensorDateRangeFilter',
   components: {DateRangePicker},
-  emits: ['on-update-range'],
-
-  data() {
-    return {
-      range: [
-        this.$moment().add(-4, 'hours').format('YYYY-MM-DD HH:mm'),
-        this.$moment().format('YYYY-MM-DD HH:mm')
-      ]
+  props: {
+    modelValue: {
+      type: Array,
+      default: () => [null, null]
     }
   },
-
-  watch: {
-    // Следим за изменениями range и автоматически эмитим событие
+  emits: ['update:model-value'],
+  computed: {
     range: {
-      deep: true,
-      handler(newRange) {
-        if (newRange[0] && newRange[1]) {
-          console.log('Range updated:', newRange)
-          this.$emit('on-update-range', [...newRange])
-        }
+      get() {
+        return this.modelValue ?? [null, null]
+      },
+      set(value) {
+        this.$emit('update:model-value', value, {shifted: false})
       }
     }
   },
-
   methods: {
-    shiftRange({days, hours}) {
-      if (this.range[0] && this.range[1]) {
-        const start = this.$moment(this.range[0])
-          .add(days, 'days')
-          .add(hours, 'hours')
-          .format('YYYY-MM-DD HH:mm')
-
-        const end = this.$moment(this.range[1])
-          .add(days, 'days')
-          .add(hours, 'hours')
-          .format('YYYY-MM-DD HH:mm')
-
-        this.range = [start, end]
-      }
+    shiftRange(direction) {
+      const start = this.$moment(this.range[0])
+      const end = this.$moment(this.range[1])
+      if (!start.isValid() || !end.isValid()) return
+      const span = Math.max(end.valueOf() - start.valueOf(), 60 * 60 * 1000)
+      const delta = direction * span
+      const nextRange = [
+        start.add(delta, 'milliseconds').format('YYYY-MM-DD HH:mm'),
+        end.add(delta, 'milliseconds').format('YYYY-MM-DD HH:mm')
+      ]
+      // shifted=true: это пролистывание внутри выбранного пресета,
+      // а не ручной выбор дат — активный пресет сохраняется.
+      this.$emit('update:model-value', nextRange, {shifted: true})
+      // После обновления диапазона родитель перерисовывает тулбар —
+      // возвращаем фокус на нажатую стрелку, чтобы можно было листать дальше.
+      const refName = direction < 0 ? 'prevBtn' : 'nextBtn'
+      this.$nextTick(() => {
+        const target = this.$refs[refName]
+        const el = target?.$el ?? target
+        if (el && typeof el.focus === 'function') {
+          el.focus({preventScroll: true})
+        }
+      })
     }
   }
 }
 </script>
 
 <template>
-  <VSheet class="d-inline-flex align-center gap-1">
+  <VSheet class="d-inline-flex align-center ga-1">
     <VBtn
-      icon="mdi-arrow-left"
+      ref="prevBtn"
+      icon="mdi-chevron-left"
       density="comfortable"
       color="default"
       variant="text"
-      @click="shiftRange({days:0, hours:-4})"
+      @click="shiftRange(-1)"
     />
 
     <DateRangePicker
@@ -63,11 +66,12 @@ export default {
     />
 
     <VBtn
-      icon="mdi-arrow-right"
+      ref="nextBtn"
+      icon="mdi-chevron-right"
       density="comfortable"
       color="default"
       variant="text"
-      @click="shiftRange({days:0, hours:4})"
+      @click="shiftRange(1)"
     />
   </VSheet>
 </template>

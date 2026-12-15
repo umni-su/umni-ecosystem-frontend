@@ -187,11 +187,8 @@ export default {
     }, 500)
   },
   /** HISTORY **/
-  async getSensorHistory({commit}, data) {
-    commit('setLoading', true)
-    const res = await axios.post(`${API}sensors/${data.id}/history`, data).finally(() => {
-      commit('setLoading', false)
-    })
+  async getSensorHistory(_, data) {
+    const res = await axios.post(`${API}sensors/${data.id}/history`, data)
     if (res) {
       return res.data
     }

@@ -31,11 +31,15 @@ export default {
     },
 
     internalStart(newStart) {
-      this.$emit('update:model-value', [newStart, this.internalEnd])
+      if (newStart !== this.modelValue?.[0] || this.internalEnd !== this.modelValue?.[1]) {
+        this.$emit('update:model-value', [newStart, this.internalEnd])
+      }
     },
 
     internalEnd(newEnd) {
-      this.$emit('update:model-value', [this.internalStart, newEnd])
+      if (newEnd !== this.modelValue?.[1] || this.internalStart !== this.modelValue?.[0]) {
+        this.$emit('update:model-value', [this.internalStart, newEnd])
+      }
     }
   }
 }
