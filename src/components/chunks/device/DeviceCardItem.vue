@@ -59,7 +59,7 @@ export default {
   >
     <VCard
       class="fill-height"
-      variant="elevated"
+      variant="flat"
       hover
     >
       <template #title>

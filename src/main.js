@@ -120,7 +120,7 @@ const vuetify = createVuetify({
     },
     VBtnToggle: {
       VBtn: {
-        rounded: 0
+        rounded: 'default'
       }
     }
   },
