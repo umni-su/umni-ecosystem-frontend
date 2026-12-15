@@ -1,9 +1,10 @@
 <script>
 import NotificationToField from './NotificationToField.vue'
+import RuleVariablesHint from '../rules/RuleVariablesHint.vue'
 
 export default {
   name: 'NotificationContentForm',
-  components: {NotificationToField},
+  components: {RuleVariablesHint, NotificationToField},
   props: {
     modelValue: {
       type: Object,
@@ -13,8 +14,7 @@ export default {
   emits: ['update:model-value'],
   data() {
     return {
-      message: {},
-      variablesHint: '{{ rule.name }}, {{ sensor.value }}, {{ event.url }}'
+      message: {}
     }
   },
   created() {
@@ -49,9 +49,8 @@ export default {
       v-model="message.message"
       class="mb-4"
       :label="$t('Message')"
-      :hint="$t('Variables') + ': ' + variablesHint"
-      persistent-hint
     />
+    <RuleVariablesHint class="mb-4"/>
     <VSelect
       v-model="message.attach"
       class="mt-4"
