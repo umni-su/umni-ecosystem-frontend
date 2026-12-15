@@ -69,7 +69,7 @@ export default {
         density="compact"
         hide-details
         class="mr-2"
-        @click.prevent.stop
+        @click.stop
         @update:model-value="toggleEnabled"
       />
       <VBtn
