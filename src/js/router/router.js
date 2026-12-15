@@ -19,6 +19,9 @@ import LogPage from '../../components/pages/router/system/LogPage.vue'
 import UsersSettings from '../../components/pages/router/settings/UsersSettings.vue'
 import UserForm from '../../components/pages/router/settings/users/UserForm.vue'
 import UsersList from '../../components/pages/router/settings/users/UsersList.vue'
+import LocationsSettings from '../../components/pages/router/settings/LocationsSettings.vue'
+import LocationForm from '../../components/pages/router/settings/locations/LocationForm.vue'
+import LocationsList from '../../components/pages/router/settings/locations/LocationsList.vue'
 
 const routes = [
   {
@@ -153,6 +156,27 @@ const routes = [
               }
             },
             component: UserForm
+          }
+        ]
+      },
+      {
+        path: 'locations',
+        component: LocationsSettings,
+        children: [
+          {
+            path: '',
+            name: 'locations',
+            component: LocationsList
+          },
+          {
+            path: ':id?(\\d+)',
+            name: 'location',
+            props: (route) => {
+              return {
+                ...route.params, ...{id: Number.parseInt(route.params.id, 10) || undefined}
+              }
+            },
+            component: LocationForm
           }
         ]
       },

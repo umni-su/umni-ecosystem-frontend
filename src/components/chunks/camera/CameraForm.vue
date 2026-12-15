@@ -6,10 +6,14 @@ import StorageSelect from '../storage/StorageSelect.vue'
 import {createManyNotifications, createSuccessNotification} from '../../../js/helpers/notificationHelper.js'
 import CameraRecordModeSelect from './CameraRecordModeSelect.vue'
 import CameraAreas from './CameraAreas.vue'
+import LocationPreview from '../location/LocationPreview.vue'
+import LocationAssignModal from '../location/LocationAssignModal.vue'
 
 export default {
   name: 'CameraForm',
   components: {
+    LocationAssignModal,
+    LocationPreview,
     CameraAreas,
     CameraRecordModeSelect,
     StorageSelect,
@@ -33,12 +37,22 @@ export default {
       link: null,
       model: null,
       showDrawings: false,
-      areasLoaded: false
+      areasLoaded: false,
+      showLocationModal: false
     }
   },
   computed: {
     tracker() {
       return this.$store.getters['getTracker']
+    },
+    locations() {
+      return this.$store.getters['locations/getLocations']
+    },
+    selectedLocation() {
+      if (!this.model?.location_id) {
+        return null
+      }
+      return this.locations.find(location => location.id === this.model.location_id) || null
     },
     tabs() {
       return [
@@ -99,6 +113,7 @@ export default {
   },
   created() {
     this.init()
+    this.loadLocations()
   },
   methods: {
     init() {
@@ -107,6 +122,16 @@ export default {
         this.auth = true
       }
       this.open = this.modelValue
+    },
+    async loadLocations() {
+      await this.$store.dispatch('locations/getLocations').catch(() => {})
+    },
+    assignLocation(locationId) {
+      if (!this.model) {
+        return
+      }
+      this.model.location_id = locationId
+      this.showLocationModal = false
     },
     toggleView() {
       this.asLink = !this.asLink
@@ -192,6 +217,53 @@ export default {
             v-model="model.storage_id"
             class="mt-4"
           />
+          <VSheet class="mt-4 mb-4">
+            <div class="d-flex justify-space-between align-center mb-2">
+              <div class="text-subtitle-2">{{ $t('Location') }}</div>
+              <VBtn
+                v-if="selectedLocation"
+                size="small"
+                variant="text"
+                color="error"
+                prepend-icon="mdi-map-marker-off"
+                :text="$t('Remove location')"
+                @click="assignLocation(null)"
+              />
+            </div>
+            <template v-if="selectedLocation">
+              <div class="text-body-2 font-weight-medium">{{ selectedLocation.name }}</div>
+              <div
+                v-if="selectedLocation.description"
+                class="text-caption text-medium-emphasis mb-2"
+              >
+                {{ selectedLocation.description }}
+              </div>
+              <LocationPreview
+                class="mb-2"
+                :location="selectedLocation"
+                :height="140"
+              />
+              <VBtn
+                size="small"
+                variant="tonal"
+                prepend-icon="mdi-map-marker"
+                :text="$t('Change location')"
+                @click="showLocationModal = true"
+              />
+            </template>
+            <VSheet
+              v-else
+              class="d-flex align-center justify-space-between pa-3 border-md border-dashed rounded-lg"
+            >
+              <span class="text-body-2 text-medium-emphasis">{{ $t('No location') }}</span>
+              <VBtn
+                size="small"
+                prepend-icon="mdi-map-marker"
+                :text="$t('Assign location')"
+                @click="showLocationModal = true"
+              />
+            </VSheet>
+          </VSheet>
           <VTextField
             v-if="asLink"
             v-model="link"
@@ -302,6 +374,11 @@ export default {
         <CameraAreas :camera="model"/>
       </VTabsWindowItem>
     </VTabsWindow>
+    <LocationAssignModal
+      v-model="showLocationModal"
+      :location-id="model?.location_id || null"
+      @confirm="assignLocation"
+    />
   </VSheet>
 </template>
 

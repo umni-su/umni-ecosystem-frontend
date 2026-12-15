@@ -53,6 +53,11 @@ export default {
           :to="{name: 'users'}"
         />
         <VListItem
+          :title="$t('Locations')"
+          prepend-icon="mdi-map-marker"
+          :to="{name: 'locations'}"
+        />
+        <VListItem
           :title="$t('Services')"
           prepend-icon="mdi-play"
           :to="{name: 'services'}"
@@ -81,7 +86,7 @@ export default {
       </VList>
     </VNavigationDrawer>
     <VSheet class="py-6 fill-height">
-      <RouterView />
+      <RouterView/>
     </VSheet>
   </VSheet>
 </template>
@@ -90,7 +95,7 @@ export default {
 .burger-opened {
   position: absolute;
   left: 0;
-  top: -10px;
+  top: 0;
   z-index: 0000;
 }
 </style>

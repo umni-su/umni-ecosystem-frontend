@@ -22,13 +22,16 @@ export default {
       return res.data
     }
   },
-  async updateDevice({commit}, data) {
+  async updateDevice({commit, state}, data) {
     commit('setLoading', true)
     const res = await axios.patch(`/api/devices/${data.id}`, data).finally(() => {
       commit('setLoading', false, {root: true})
     })
     if (res) {
       commit('addDevice', res.data)
+      if (state.device && state.device.id === res.data.id) {
+        commit('setDevice', res.data)
+      }
       return res.data
     }
   },
