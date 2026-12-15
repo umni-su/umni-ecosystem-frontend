@@ -6,40 +6,52 @@ export default {
   name: 'RuleConditionGroupAction',
   components: {OperatorSelect, AvailabilitySelect},
   props: {
-    condition:{
+    condition: {
       type: Object,
       required: true
     },
-    modelValue:{
-      type:Object,
-      default:{}
+    modelValue: {
+      type: Object,
+      default: () => ({})
     }
   },
-  data(){
+  data() {
     return {
-      value:{}
+      value: {}
     }
   },
   emits: ['update:model-value'],
-  mounted(){
-    this.updateModelValue()
-    //this.value = this.modelValue
-  },
-  watch:{
-    // modelValue(newValue){
-    //   this.value = newValue
-    // },
-    value(){
-      this.$emit('update:model-value',this.value)
+  created() {
+    this.value = {...(this.modelValue || {})}
+    if (this.group === 'state' && typeof this.value.recording !== 'boolean') {
+      this.value.recording = true
     }
   },
-  methods:{
-    updateModelValue(){
-      this.value = this.modelValue
+  mounted() {
+    this.$emit('update:model-value', this.value)
+  },
+  watch: {
+    value: {
+      deep: true,
+      handler() {
+        this.$emit('update:model-value', this.value)
+      }
+    },
+    modelValue: {
+      deep: true,
+      handler(newValue) {
+        if (newValue && newValue !== this.value) {
+          const next = {...newValue}
+          if (this.group === 'state' && typeof next.recording !== 'boolean') {
+            next.recording = true
+          }
+          this.value = next
+        }
+      }
     }
   },
   computed: {
-    group(){
+    group() {
       return this.condition.group
     }
   }
@@ -73,11 +85,16 @@ export default {
           />
         </VCol>
       </VRow>
-
     </VContainer>
-    <VSheet v-if="group === 'state'">state</VSheet>
+    <VSheet v-if="group === 'state'">
+      <VSwitch
+        v-model="value.recording"
+        color="primary"
+        :label="$t('Recording in progress')"
+        hide-details
+      />
+    </VSheet>
   </VSheet>
-
 </template>
 
 <style scoped>
