@@ -32,9 +32,30 @@ export default {
     'update-term',
     'update:model-value'
   ],
-  mounted() {
-    //this.$emit('update:model-value', [])
-    this.items = this.modelValue
+  data() {
+    return {
+      response: null,
+      responseList: [],
+      opened: false,
+      items: [],
+      page: 1,
+      size: 25,
+      term: null
+    }
+  },
+  computed: {
+    label() {
+      if (this.placeholder === null) {
+        return this.$t('Type a text')
+      }
+    },
+    filter() {
+      return {
+        page: this.page,
+        size: this.size,
+        term: this.term
+      }
+    }
   },
   watch: {
     async term() {
@@ -52,30 +73,9 @@ export default {
       this.items = val
     }
   },
-  computed: {
-    label() {
-      if (this.placeholder === null) {
-        return this.$t('Type a text')
-      }
-    },
-    filter() {
-      return {
-        page: this.page,
-        size: this.size,
-        term: this.term
-      }
-    }
-  },
-  data() {
-    return {
-      response: null,
-      responseList: [],
-      opened: false,
-      items: [],
-      page: 1,
-      size: 25,
-      term: null
-    }
+  mounted() {
+    //this.$emit('update:model-value', [])
+    this.items = this.modelValue
   },
   methods: {
     addEntity(item) {
@@ -94,22 +94,34 @@ export default {
       })
     },
     async gePaginated() {
-      const paginatedResponse = await this.$store.dispatch(this.storeAction, {
-        ...this.storeActionOptions,
-        ...{
-          filter: {...this.filter, ...this.storeFilterOptions}
-        }
-      })
-      this.response = paginatedResponse
+      let paginatedResponse = null
+      try {
+        paginatedResponse = await this.$store.dispatch(this.storeAction, {
+          ...this.storeActionOptions,
+          ...{
+            filter: {...this.filter, ...this.storeFilterOptions}
+          }
+        })
+      } catch (e) {
+        console.error(e)
+      }
+      const items = Array.isArray(paginatedResponse?.items) ? paginatedResponse.items : []
+      this.response = {
+        items,
+        total: paginatedResponse?.total ?? items.length,
+        page: paginatedResponse?.page ?? this.page,
+        size: paginatedResponse?.size ?? this.size,
+        pages: paginatedResponse?.pages ?? 1
+      }
       this.responseList = [
         ...this.responseList,
-        ...paginatedResponse.items
+        ...items
       ]
     },
     async onLoad({done}) {
       await this.gePaginated()
       this.page = this.page + 1
-      return done(this.response.items.length > 0 ? 'ok' : 'empty')
+      return done(this.response?.items?.length > 0 ? 'ok' : 'empty')
     }
   }
 }
@@ -123,6 +135,7 @@ export default {
     <template #activator="{props}">
       <slot name="input">
         <VTextField
+          autocomplete="off"
           v-bind="props"
           v-model="term"
           class="mt-4"
