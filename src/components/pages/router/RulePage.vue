@@ -3,11 +3,12 @@ import RulesEditor from '../../chunks/rules/RulesEditor.vue'
 import RuleGroups from '../../chunks/rules/RuleGroups.vue'
 import SidebarPanel from '../../chunks/SidebarPanel.vue'
 import NotFound from '../../chunks/NotFound.vue'
+import RuleExecutionHistory from '../../chunks/rules/RuleExecutionHistory.vue'
 import {createErrorNotification, createSuccessNotification} from '../../../js/helpers/notificationHelper.js'
 
 export default {
   name: 'RulePage',
-  components: {NotFound, SidebarPanel, RuleGroups, RulesEditor},
+  components: {RuleExecutionHistory, NotFound, SidebarPanel, RuleGroups, RulesEditor},
   props: {
     id: Number
   },
@@ -18,7 +19,9 @@ export default {
     return {
       open: true,
       notFound: false,
-      message: null
+      message: null,
+      historyOpen: false,
+      historyRefresh: 0
     }
   },
   watch: {
@@ -29,7 +32,10 @@ export default {
       deep: true,
       handler(newVal) {
         if (newVal && newVal.topic === 'rule.executed') {
-          if (newVal.rule_id === this.rule.id) this.message = newVal
+          if (newVal.rule_id === this.rule.id) {
+            this.message = newVal
+            this.historyRefresh += 1
+          }
         }
         return null
       }
@@ -90,6 +96,7 @@ export default {
     async executeRule() {
       const result = await this.$store.dispatch('executeRule', this.id)
       const ok = result?.outcomes?.every?.(item => item.ok) ?? true
+      this.historyRefresh += 1
       this.$store.commit(
         'addNotification',
         ok
@@ -116,7 +123,15 @@ export default {
     class="position-relative fill-height"
   >
     <VCardText class="fill-height pt-10">
-      <VSheet class="actions">
+      <VSheet class="actions d-flex">
+        <VBtn
+          v-tooltip="$t('Execution history')"
+          icon="mdi-history"
+          density="comfortable"
+          color="default"
+          variant="text"
+          @click="historyOpen = true"
+        />
         <VBtn
           :icon="open ? 'mdi-menu-close':'mdi-menu-open'"
           density="comfortable"
@@ -166,6 +181,11 @@ export default {
           </VSheet>
         </template>
       </SidebarPanel>
+      <RuleExecutionHistory
+        v-model="historyOpen"
+        :rule-id="id"
+        :refresh-token="historyRefresh"
+      />
     </VCardText>
   </VCard>
   <NotFound v-else-if="notFound"/>

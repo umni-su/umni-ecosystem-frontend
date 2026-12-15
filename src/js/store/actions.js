@@ -623,6 +623,15 @@ export default {
     }
   },
 
+  async getRuleExecutions(_, {id, limit = 50, offset = 0}) {
+    const res = await axios.get(`/api/rules/${id}/executions`, {
+      params: {limit, offset}
+    })
+    if (res) {
+      return res.data
+    }
+  },
+
   async getConditionsList({commit}) {
     const res = await axios.get('/api/rules/conditions/list')
     if (res) {
