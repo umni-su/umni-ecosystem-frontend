@@ -24,11 +24,12 @@ export default {
     }
   },
   watch: {
-    modelValue() {
-      this.open = this.modelValue
+    modelValue(value) {
+      this.open = value
     },
-    open() {
-      this.$emit('update:model-value', this.open)
+    open(value) {
+      this.$emit('update:model-value', value)
+      if (value) this.load()
     },
     refreshToken() {
       if (this.open) this.load()
@@ -36,6 +37,7 @@ export default {
   },
   created() {
     this.open = this.modelValue
+    if (this.open) this.load()
   },
   methods: {
     async load() {
