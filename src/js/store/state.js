@@ -33,6 +33,7 @@ export default {
   },
   languages: [],
   alarmMode: null,
+  alarmState: null,
   securityMode: null,
   configuration: [],
   loading: false,

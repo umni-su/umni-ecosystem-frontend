@@ -481,6 +481,48 @@ export default {
     }
   },
 
+  /** ALARM **/
+
+  async getAlarmState({commit}) {
+    const res = await axios.get(`${API}alarm`)
+    if (res) {
+      commit('setAlarmState', res.data)
+      return res.data
+    }
+  },
+
+  async armAlarm({commit}) {
+    const res = await axios.post(`${API}alarm/arm`)
+    if (res) {
+      commit('setAlarmState', res.data)
+      return res.data
+    }
+  },
+
+  async disarmAlarm({commit}) {
+    const res = await axios.post(`${API}alarm/disarm`)
+    if (res) {
+      commit('setAlarmState', res.data)
+      return res.data
+    }
+  },
+
+  async triggerAlarm({commit}) {
+    const res = await axios.post(`${API}alarm/trigger`)
+    if (res) {
+      commit('setAlarmState', res.data)
+      return res.data
+    }
+  },
+
+  async resetAlarm({commit}) {
+    const res = await axios.post(`${API}alarm/reset`)
+    if (res) {
+      commit('setAlarmState', res.data)
+      return res.data
+    }
+  },
+
   /** RULES **/
 
   async getRules({commit}) {

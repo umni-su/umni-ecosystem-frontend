@@ -46,8 +46,10 @@ export default {
   },
   watch: {
     lastMessage: {
-      handler() {
-        console.log(this.lastMessage)
+      handler(message) {
+        if (message?.topic === 'alarm.state' && message?.state) {
+          this.$store.commit('setAlarmState', message.state)
+        }
       },
       deep: true
     }
@@ -64,14 +66,16 @@ export default {
   },
   methods: {
     async getAlarmSecurityStates() {
+      try {
+        await this.$store.dispatch('getAlarmState')
+      } catch (e) {
+        console.error(e)
+      }
       const res = await this.$store.dispatch('getConfigurationStateByValues', [
-        'app.mode_alarm',
         'app.mode_security'
       ])
       if (res) {
-        const alarm = res.data?.find(c => c.key === 'app.mode_alarm')
         const security = res.data?.find(c => c.key === 'app.mode_security')
-        this.$store.commit('setAlarmMode', alarm?.value)
         this.$store.commit('setSecurityMode', security?.value)
       }
     }

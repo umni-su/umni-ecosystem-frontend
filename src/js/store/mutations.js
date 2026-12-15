@@ -31,6 +31,10 @@ export default {
   setAlarmMode(state, mode) {
     state.alarmMode = mode === 'on'
   },
+  setAlarmState(state, alarmState) {
+    state.alarmState = alarmState
+    state.alarmMode = !!alarmState?.armed
+  },
   setSecurityMode(state, mode) {
     state.securityMode = mode === 'on'
   },

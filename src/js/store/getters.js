@@ -11,6 +11,12 @@ export default {
   isAlarm(state) {
     return state.alarmMode
   },
+  isAlarmTriggered(state) {
+    return !!state.alarmState?.triggered
+  },
+  getAlarmState(state) {
+    return state.alarmState
+  },
   isSecurity(state) {
     return state.securityMode
   },
