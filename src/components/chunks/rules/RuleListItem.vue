@@ -13,7 +13,21 @@ export default {
   },
   methods:{
     async executeRule(){
-      await this.$store.dispatch('executeRule', this.rule.id)
+      const result = await this.$store.dispatch('executeRule', this.rule.id)
+      const ok = result?.outcomes?.every?.(item => item.ok) ?? true
+      this.$store.commit(
+        'addNotification',
+        createSuccessNotification(ok ? this.$t('Rule tested') : this.$t('Rule test has errors'))
+      )
+    },
+    async toggleEnabled(enabled) {
+      const res = await this.$store.dispatch('updateRuleMeta', {
+        id: this.rule.id,
+        enabled
+      })
+      if (res) {
+        this.$store.commit('addNotification', createSuccessNotification(this.$t('Saved')))
+      }
     },
     async deleteRule(){
       const ok = await this.$refs.confirm.show({
@@ -49,11 +63,21 @@ export default {
       />
     </template>
     <template #append>
+      <VSwitch
+        :model-value="rule.enabled"
+        color="success"
+        density="compact"
+        hide-details
+        class="mr-2"
+        @click.prevent.stop
+        @update:model-value="toggleEnabled"
+      />
       <VBtn
         color="primary"
         icon="mdi-play"
         variant="text"
         density="comfortable"
+        :title="$t('Test rule')"
         @click.prevent.stop="executeRule"
       />
       <VBtn

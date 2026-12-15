@@ -39,7 +39,7 @@ export default {
       this.model = {
         name: null,
         description: null,
-        active: false,
+        enabled: true,
         priority: 0
       }
     },

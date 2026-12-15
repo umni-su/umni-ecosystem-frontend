@@ -52,7 +52,7 @@
       />
     </VSheet>
     <VSheet
-      v-else-if="action && flow.el.key === 'action.webhook'"
+      v-else-if="flow.el.key === 'action.webhook' && action?.url"
       class="text-center"
     >
       <VChip
@@ -62,7 +62,30 @@
         :text="action.url"
       />
     </VSheet>
-
+    <VSheet
+      v-else-if="flow.el.key === 'action.device'"
+      class="text-center"
+    >
+      <VChip
+        v-if="action?.operations?.length"
+        class="my-1"
+        size="small"
+        color="primary"
+        :text="$t('{n} operations', {n: action.operations.length})"
+      />
+    </VSheet>
+    <VSheet
+      v-else-if="flow.el.key === 'action.camera'"
+      class="text-center"
+    >
+      <VChip
+        v-if="action?.cameras?.length"
+        class="my-1"
+        size="small"
+        color="primary"
+        :text="$t('{n} cameras', {n: action.cameras.length})"
+      />
+    </VSheet>
 
     <ModalDialog
       v-model="opened"
@@ -78,15 +101,19 @@
         />
       </VSheet>
       <VSheet v-if="flow.el.key === 'action.webhook'">
-        <VTextField
-          v-model="action.url"
-          prepend-inner-icon="mdi-link"
-          :rules="[isUrl]"
-          :label="$t('Webhook')"
-        />
+        <ActionWebhookForm v-model="action"/>
       </VSheet>
       <VSheet v-if="flow.el.key === 'action.device'">
-        <DeviceSensorSelect/>
+        <ActionDeviceForm v-model="action"/>
+      </VSheet>
+      <VSheet v-if="flow.el.key === 'action.camera'">
+        <ActionCameraForm v-model="action"/>
+      </VSheet>
+      <VSheet
+        v-if="flow.el.key.startsWith('action.alarm.')"
+        class="text-body-2"
+      >
+        {{ $t('Changes the system alarm state') }}
       </VSheet>
 
       <template #actions>
@@ -107,11 +134,22 @@ import {Handle} from '@vue-flow/core'
 import ModalDialog from '../ModalDialog.vue'
 import NotificationsSelect from '../notifications/NotificationsSelect.vue'
 import NotificationContentForm from '../notifications/NotificationContentForm.vue'
-import DeviceSensorSelect from '../device/DeviceSensorSelect.vue'
+import ActionWebhookForm from './actions/ActionWebhookForm.vue'
+import ActionDeviceForm from './actions/ActionDeviceForm.vue'
+import ActionCameraForm from './actions/ActionCameraForm.vue'
 
 export default {
   name: 'RuleActionNode',
-  components: {DeviceSensorSelect, NotificationContentForm, NotificationsSelect, ModalDialog, Handle, RuleNodeWrapper},
+  components: {
+    ActionCameraForm,
+    ActionDeviceForm,
+    ActionWebhookForm,
+    NotificationContentForm,
+    NotificationsSelect,
+    ModalDialog,
+    Handle,
+    RuleNodeWrapper
+  },
   props: {
     data: {
       type: Object,
@@ -135,7 +173,7 @@ export default {
   },
   computed: {
     data_action() {
-      return this.data.options.action
+      return this.data.options?.action || {}
     },
     flow() {
       return this.data.flow
@@ -145,54 +183,62 @@ export default {
     }
   },
   created() {
-    if (this.action) {
-
-      switch (this.flow.el.key) {
-      case 'action.notification':
-        if (this.data_action?.notification_id) {
-          this.selected = this.data_action.notification_id
-          this.action = {
-            to: this.data_action.to,
-            subject: this.data_action.subject ?? null,
-            message: this.data_action.message ?? null
-          }
-        }
-        break
-      case 'action.webhook':
-        this.action = {
-          url: this.data_action?.url ?? null
-        }
-        break
+    const source = this.data_action || {}
+    switch (this.flow.el.key) {
+    case 'action.notification':
+      this.selected = source.notification_id ?? null
+      this.action = {
+        notification_id: source.notification_id ?? null,
+        to: source.to ?? [],
+        subject: source.subject ?? '',
+        message: source.message ?? '',
+        attach: source.attach ?? 'auto'
       }
+      break
+    case 'action.webhook':
+      this.action = {
+        url: source.url ?? '',
+        method: source.method ?? 'POST',
+        body_mode: source.body_mode ?? 'envelope',
+        body: source.body ?? '',
+        secret: source.secret ?? '',
+        headers: source.headers ?? {},
+        timeout: source.timeout ?? 10,
+        retries: source.retries ?? 1
+      }
+      break
+    case 'action.device':
+      this.action = {
+        operations: Array.isArray(source.operations) ? source.operations : []
+      }
+      break
+    case 'action.camera':
+      this.action = {
+        cameras: Array.isArray(source.cameras) ? source.cameras : [],
+        operations: Array.isArray(source.operations) && source.operations.length > 0
+          ? source.operations
+          : [{op: 'screenshot', duration: 10}]
+      }
+      break
+    default:
+      this.action = {...source}
     }
   },
   methods: {
     applyData() {
-      const _data = {
+      const payload = {...this.action}
+      if (this.flow.el.key === 'action.notification') {
+        payload.notification_id = this.selected
+      }
+      if (this.flow.el.key === 'action.webhook') {
+        payload.timeout = Number(payload.timeout) || 10
+        payload.retries = Number(payload.retries) || 0
+      }
+      this.$store.commit('updateNodeDataOptions', {
         id: this.selectedNode.id,
-        options: null
-      }
-      switch (this.flow.el.key) {
-      case 'action.notification':
-        _data.options = {
-          notification_id: this.selected,
-          action: this.action
-        }
-        break
-      case 'action.webhook':
-        _data.options = {
-          action: {
-            url: this.action.url
-          }
-        }
-        break
-      }
-      this.$store.commit('updateNodeDataOptions', _data)
+        options: {action: payload}
+      })
       this.opened = false
-    },
-    isUrl(v) {
-      const re = /https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&/=]*)/
-      return re.test(v)
     }
   }
 }

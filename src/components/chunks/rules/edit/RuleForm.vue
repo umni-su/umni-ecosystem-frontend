@@ -54,7 +54,7 @@ export default {
   />
   <VSheet class="d-flex justify-space-between align-center mt-4">
     <VSwitch
-      v-model="rule.active"
+      v-model="rule.enabled"
       density="comfortable"
       :label="$t('Active')"
       @update:model-value="updateRule"

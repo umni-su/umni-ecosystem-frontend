@@ -10,6 +10,7 @@ export default {
       default: {}
     }
   },
+  emits: ['update:model-value'],
   data() {
     return {
       message: {}
@@ -47,10 +48,21 @@ export default {
       v-model="message.message"
       class="mb-4"
       :label="$t('Message')"
+      :hint="$t('Variables like {{ rule.name }}, {{ sensor.value }}, {{ event.url }}')"
+      persistent-hint
+    />
+    <VSelect
+      v-model="message.attach"
+      class="mt-4"
+      :items="[
+        {title: $t('Auto: screenshot + links'), value: 'auto'},
+        {title: $t('Links only'), value: 'link'},
+        {title: $t('Attach files'), value: 'file'},
+        {title: $t('Without media'), value: 'none'}
+      ]"
+      item-title="title"
+      item-value="value"
+      :label="$t('Event attachments')"
     />
   </VSheet>
 </template>
-
-<style scoped>
-
-</style>

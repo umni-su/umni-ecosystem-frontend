@@ -527,6 +527,17 @@ export default {
     }
   },
 
+  async updateRuleMeta({commit}, {id, ...data}) {
+    commit('setLoading', true)
+    const res = await axios.patch(`/api/rules/${id}`, data).finally(() => {
+      commit('setLoading', false)
+    })
+    if (res) {
+      commit('addRule', res.data)
+      return res.data
+    }
+  },
+
   async deleteRule({commit}, id) {
     commit('setLoading', true)
     const res = await axios.delete(`${API}rules/${id}`).finally(() => {
@@ -558,9 +569,11 @@ export default {
     }
   },
 
-  async executeRule({commit}, id) {
+  async executeRule({commit}, payload) {
+    const id = typeof payload === 'object' ? payload.id : payload
+    const dryRun = typeof payload === 'object' ? (payload.dry_run ?? true) : true
     commit('setLoading', true)
-    const res = await axios.get(`/api/rules/${id}/execute`).finally(() => {
+    const res = await axios.post(`/api/rules/${id}/test`, {dry_run: dryRun}).finally(() => {
       commit('setLoading', false)
     })
     if (res) {

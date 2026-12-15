@@ -77,15 +77,27 @@ export default {
             },
             {
               type: 'action',
-              title: this.$t('Enable alarm'),
-              icon: 'mdi-alarm-light',
-              key: 'action.alarm.on'
+              title: this.$t('Arm alarm'),
+              icon: 'mdi-shield-check',
+              key: 'action.alarm.arm'
             },
             {
               type: 'action',
-              title: this.$t('Disable alarm'),
-              icon: 'mdi-alarm-light-off',
-              key: 'action.alarm.off'
+              title: this.$t('Disarm alarm'),
+              icon: 'mdi-shield-off',
+              key: 'action.alarm.disarm'
+            },
+            {
+              type: 'action',
+              title: this.$t('Trigger alarm'),
+              icon: 'mdi-alarm-light',
+              key: 'action.alarm.trigger'
+            },
+            {
+              type: 'action',
+              title: this.$t('Reset alarm'),
+              icon: 'mdi-alarm-off',
+              key: 'action.alarm.reset'
             },
             {
               type: 'action',
@@ -98,18 +110,6 @@ export default {
               title: this.$t('Notification'),
               icon: 'mdi-email-alert',
               key: 'action.notification'
-            },
-            {
-              type: 'action',
-              title: this.$t('Start record'),
-              icon: 'mdi-record',
-              key: 'action.record'
-            },
-            {
-              type: 'action',
-              title: this.$t('Take screenshot'),
-              icon: 'mdi-camera',
-              key: 'action.camera.screenshot'
             }
           ]
         }

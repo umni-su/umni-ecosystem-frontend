@@ -3,7 +3,7 @@ import RulesEditor from '../../chunks/rules/RulesEditor.vue'
 import RuleGroups from '../../chunks/rules/RuleGroups.vue'
 import SidebarPanel from '../../chunks/SidebarPanel.vue'
 import NotFound from '../../chunks/NotFound.vue'
-import {createSuccessNotification} from '../../../js/helpers/notificationHelper.js'
+import {createErrorNotification, createSuccessNotification} from '../../../js/helpers/notificationHelper.js'
 
 export default {
   name: 'RulePage',
@@ -88,7 +88,23 @@ export default {
       await this.updateRule()
     },
     async executeRule() {
-      await this.$store.dispatch('executeRule', this.id)
+      const result = await this.$store.dispatch('executeRule', this.id)
+      const ok = result?.outcomes?.every?.(item => item.ok) ?? true
+      this.$store.commit(
+        'addNotification',
+        ok
+          ? createSuccessNotification(this.$t('Rule tested'))
+          : createErrorNotification(this.$t('Rule test has errors'))
+      )
+    },
+    async toggleEnabled(enabled) {
+      const res = await this.$store.dispatch('updateRuleMeta', {
+        id: this.id,
+        enabled
+      })
+      if (res) {
+        this.$store.commit('setActiveRule', {...this.rule, ...res})
+      }
     }
   }
 }
@@ -118,10 +134,19 @@ export default {
         :title="$t('Rules elements')"
       >
         <template #prepend>
+          <VSwitch
+            :model-value="rule.enabled"
+            color="success"
+            density="compact"
+            hide-details
+            class="mr-2"
+            @update:model-value="toggleEnabled"
+          />
           <VBtn
             variant="text"
             density="comfortable"
             icon="mdi-play"
+            :title="$t('Test rule')"
             @click="executeRule"
           />
         </template>
