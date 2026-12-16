@@ -3,6 +3,7 @@ import {BaseEdge, EdgeLabelRenderer, getBezierPath} from '@vue-flow/core'
 
 export default {
   name: 'RuleEdge',
+  inheritAttrs: false,
   components: {BaseEdge, EdgeLabelRenderer},
   props: {
     id: {
