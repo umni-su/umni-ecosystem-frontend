@@ -58,6 +58,18 @@ export default {
               title: this.$t('Camera motion end'),
               icon: 'mdi-motion-sensor-off',
               key: 'camera.motion.end'
+            },
+            {
+              type: 'trigger',
+              title: this.$t('Storage online'),
+              icon: 'mdi-harddisk',
+              key: 'storages.online'
+            },
+            {
+              type: 'trigger',
+              title: this.$t('Storage offline'),
+              icon: 'mdi-harddisk-remove',
+              key: 'storages.offline'
             }
           ]
         },

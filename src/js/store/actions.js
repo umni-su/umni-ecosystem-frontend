@@ -300,6 +300,13 @@ export default {
       return res.data
     }
   },
+  async getStorageTypes({commit}) {
+    const res = await axios.get(`${API}storages/types`)
+    if (res) {
+      commit('setStorageTypes', res.data)
+      return res.data
+    }
+  },
   async addStorage({commit}, data) {
     commit('setLoading', true)
     const res = await axios.post(`${API}storages`, data).finally(() => {

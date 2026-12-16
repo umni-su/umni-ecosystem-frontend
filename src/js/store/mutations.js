@@ -101,6 +101,9 @@ export default {
   setStorages(state, storages) {
     state.storages = storages
   },
+  setStorageTypes(state, types) {
+    state.storageTypes = types
+  },
   addStorage(state, storage) {
     const index = state.storages.findIndex(d => d.id === storage.id)
     if (index > -1) {

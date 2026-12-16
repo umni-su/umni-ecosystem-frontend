@@ -23,7 +23,12 @@ export default {
       return this.$store.getters['getCameras']
     },
     storages() {
-      return this.$store.getters['getStorages']
+      return this.$store.getters['getStorages'].filter((storage) => {
+        if (!storage.capabilities || storage.capabilities.length === 0) {
+          return true
+        }
+        return storage.capabilities.includes('stream')
+      })
     }
   },
   async created() {

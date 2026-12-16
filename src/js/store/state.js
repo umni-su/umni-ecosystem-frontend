@@ -51,6 +51,7 @@ export default {
   uiNotifications: [],
   services: [],
   storages: [],
+  storageTypes: [],
   cameras: [],
   sensor: null,
   tracker: null,

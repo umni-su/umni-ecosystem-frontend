@@ -86,6 +86,9 @@ export default {
   getStorages(state) {
     return state.storages
   },
+  getStorageTypes(state) {
+    return state.storageTypes
+  },
   getCameras(state) {
     return state.cameras
   },

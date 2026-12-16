@@ -4,13 +4,13 @@ import PluginCardItem from '../../../chunks/plugins/PluginCardItem.vue'
 export default {
   name: 'PluginsSettings',
   components: {PluginCardItem},
-  async created() {
-    await this.getPlugins()
-  },
   computed: {
     plugins() {
       return this.$store.getters['plugins/getPlugins']
     }
+  },
+  async created() {
+    await this.getPlugins()
   },
   methods: {
     async getPlugins() {
@@ -22,7 +22,6 @@ export default {
 
 <template>
   <VSheet>
-    search...
     <VSheet v-if="plugins">
       <VContainer class="pa-0">
         <VRow>

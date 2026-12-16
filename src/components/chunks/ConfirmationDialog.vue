@@ -112,9 +112,9 @@ export default {
     _cancel(isActive) {
       isActive.value = false
       this.close()
-      //this.resolvePromise(false)
-      // Or you can throw an error
-      //this.rejectPromise(new Error('User cancelled the dialogue'))
+      if (this.resolvePromise) {
+        this.resolvePromise(false)
+      }
     }
   }
 }

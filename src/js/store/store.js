@@ -11,6 +11,8 @@ import devices from './modules/devices/index.js'
 import locations from './modules/locations/index.js'
 import sensors from './modules/sensors/index.js'
 import widgets from './modules/widgets/index.js'
+import dashboards from './modules/dashboards/index.js'
+import backups from './modules/backups/index.js'
 
 const store = createStore({
   actions,
@@ -25,7 +27,9 @@ const store = createStore({
     devices,
     locations,
     sensors,
-    widgets
+    widgets,
+    dashboards,
+    backups
   }
 })
 export default store
