@@ -161,7 +161,7 @@ export default {
     state.flow.groupIndex = group
   },
   setEdges(state, edges) {
-    state.edges = edges
+    state.edges = (edges || []).map(edge => edge.type ? edge : {...edge, type: 'deletable'})
   },
   setNodes(state, nodes) {
     addNodes(nodes)
@@ -217,14 +217,20 @@ export default {
   },
   addEdge(state, edge) {
     const index = state.edges.findIndex(e => e.target === edge.target && e.source === edge.source)
-    edge.id = `e${edge.target}-${edge.source}-${edge.sourceHandle}`
+    const newEdge = {
+      ...edge,
+      type: edge.type || 'deletable',
+      id: `e${edge.target}-${edge.source}-${edge.sourceHandle}`
+    }
     if (index > -1) {
       state.edges = state.edges.filter((e, i) => i !== index)
-      state.edges.push(edge)
-      console.log(edge)
+      state.edges.push(newEdge)
     } else {
-      state.edges.push(edge)
+      state.edges.push(newEdge)
     }
+  },
+  removeEdge(state, id) {
+    state.edges = state.edges.filter(edge => edge.id !== id)
   },
   /** RULES **/
   setRules(state, rules) {

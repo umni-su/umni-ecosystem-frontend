@@ -9,6 +9,8 @@
       :nodes="nodes"
       :edges="edges"
       :node-types="nodeTypes"
+      :edge-types="edgeTypes"
+      :delete-key-code="deleteKeyCode"
       class="flow-area"
       @dragover="onDragOver"
       @connect="onConnect"
@@ -44,6 +46,7 @@ import RuleEditDialog from './RuleEditDialog.vue'
 import RuleStartNode from './RuleStartNode.vue'
 import RuleEndNode from './RuleEndNode.vue'
 import RuleTriggerNode from './RuleTriggerNode.vue'
+import RuleEdge from './RuleEdge.vue'
 import {createErrorNotification} from '../../../js/helpers/notificationHelper.js'
 
 export default {
@@ -81,6 +84,10 @@ export default {
   data() {
     return {
       edit: false,
+      deleteKeyCode: ['Backspace', 'Delete'],
+      edgeTypes: markRaw({
+        deletable: RuleEdge
+      }),
       connectionPorts: {
         output: ['input', 'input-bottom'],
         'output-bottom': ['input', 'input-bottom'],
@@ -119,19 +126,16 @@ export default {
     this.$store.commit('setEdges', this.rule.edges)
   },
   methods: {
-    onEdgesChanged(e) {
-      console.log('edges changed', e)
-      if (e.length > 0) {
-        const edges = this.edges.filter(edge => {
-          let can_return = true
-          e.map(_edge => {
-            if (_edge.id === edge.id && _edge.type === 'remove') {
-              can_return = false
-            }
-          })
-          return can_return
-        })
-        this.$store.commit('setEdges', edges)
+    onEdgesChanged(changes) {
+      if (!Array.isArray(changes) || changes.length === 0) return true
+      const removed = changes
+        .filter(change => change && change.type === 'remove')
+        .map(change => change.id)
+      if (removed.length > 0) {
+        const edges = this.edges.filter(edge => !removed.includes(edge.id))
+        if (edges.length !== this.edges.length) {
+          this.$store.commit('setEdges', edges)
+        }
       }
       return true
     },
@@ -141,16 +145,7 @@ export default {
     },
     handleNodeRemove(event) {
       event.event.preventDefault()
-      const nodeId = event.node.id
-      // Удаляем ноду
-      this.nodes = this.nodes.filter(node => node.id !== nodeId)
-
-      // Удаляем связанные соединения
-      const edges = this.edges.filter(
-        edge => edge.source !== nodeId && edge.target !== nodeId
-      )
-      this.$store.commit('setEdges', edges)
-
+      this.$store.commit('removeNode', event.node.id)
     },
     onConnect(params) {
       const sourceNode = this.nodes.find(n => n.id === params.source)
@@ -268,6 +263,19 @@ export default {
 .rules-editor {
   position: relative;
   width: 100%;
+}
+
+.rules-editor .vue-flow__edge-path {
+  stroke-width: 2;
+}
+
+.rules-editor .vue-flow__edge:hover .vue-flow__edge-path {
+  stroke-width: 3;
+}
+
+.rules-editor .vue-flow__edge.selected .vue-flow__edge-path {
+  stroke: rgb(var(--v-theme-primary)) !important;
+  stroke-width: 3;
 }
 
 
