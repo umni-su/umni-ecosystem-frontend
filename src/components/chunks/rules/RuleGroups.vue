@@ -25,6 +25,30 @@ export default {
             },
             {
               type: 'trigger',
+              title: this.$t('Device online'),
+              icon: 'mdi-lan-connect',
+              key: 'devices.online'
+            },
+            {
+              type: 'trigger',
+              title: this.$t('Device offline'),
+              icon: 'mdi-lan-disconnect',
+              key: 'devices.offline'
+            },
+            {
+              type: 'trigger',
+              title: this.$t('Camera online'),
+              icon: 'mdi-video',
+              key: 'cameras.online'
+            },
+            {
+              type: 'trigger',
+              title: this.$t('Camera offline'),
+              icon: 'mdi-video-off',
+              key: 'cameras.offline'
+            },
+            {
+              type: 'trigger',
               title: this.$t('Camera motion start'),
               icon: 'mdi-motion-sensor',
               key: 'camera.motion.start'

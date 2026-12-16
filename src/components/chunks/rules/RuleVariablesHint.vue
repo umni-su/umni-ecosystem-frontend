@@ -24,7 +24,9 @@ export default {
             '{{ sensor.identifier }}',
             '{{ sensor.device.name }}',
             '{{ device.name }}',
-            '{{ device.title }}'
+            '{{ device.title }}',
+            '{{ device.external_id }}',
+            '{{ device.online }}'
           ]
         },
         {
@@ -37,6 +39,8 @@ export default {
             '{{ event.duration }}',
             '{{ camera.id }}',
             '{{ camera.name }}',
+            '{{ camera.ip }}',
+            '{{ camera.online }}',
             '{{ area.id }}',
             '{{ area.name }}'
           ]
