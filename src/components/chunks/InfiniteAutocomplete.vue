@@ -120,8 +120,12 @@ export default {
     },
     async onLoad({done}) {
       await this.gePaginated()
+      const count = this.response?.items?.length ?? 0
+      if (count === 0) {
+        return done('empty')
+      }
       this.page = this.page + 1
-      return done(this.response?.items?.length > 0 ? 'ok' : 'empty')
+      return done('ok')
     }
   }
 }
