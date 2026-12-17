@@ -2,6 +2,19 @@
 import {markRaw} from 'vue'
 import * as echarts from 'echarts'
 import DashboardSensorControl from './DashboardSensorControl.vue'
+import formatBytesValue from '../../../js/helpers/formatBytes.js'
+
+const DEFAULT_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#a855f7']
+
+function withAlpha(color, alpha) {
+  if (/^#[0-9a-f]{6}$/i.test(color || '')) {
+    const r = parseInt(color.slice(1, 3), 16)
+    const g = parseInt(color.slice(3, 5), 16)
+    const b = parseInt(color.slice(5, 7), 16)
+    return `rgba(${r},${g},${b},${alpha})`
+  }
+  return color
+}
 
 export default {
   name: 'DashboardSeriesWidget',
@@ -26,10 +39,40 @@ export default {
     appTheme() {
       return this.$store.getters['getTheme']
     },
-    points() {
-      return (this.data?.points || [])
-        .filter(point => point && point.v !== null && point.v !== undefined && !Number.isNaN(Number(point.v)))
-        .map(point => [Number(point.t) * 1000, Number(point.v)])
+    seriesList() {
+      const source = Array.isArray(this.data?.series) && this.data.series.length
+        ? this.data.series
+        : [{
+          name: '',
+          points: this.data?.points || [],
+          unit: this.data?.unit || '',
+          axis: 'left'
+        }]
+      return source.map((item, index) => ({
+        name: item.name || '',
+        unit: item.unit || '',
+        axis: item.axis === 'right' ? 'right' : 'left',
+        color: item.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length],
+        points: (item.points || [])
+          .filter(point => point && point.v !== null && point.v !== undefined && !Number.isNaN(Number(point.v)))
+          .map(point => [Number(point.t) * 1000, Number(point.v)])
+      }))
+    },
+    hasRightAxis() {
+      return this.seriesList.some(series => series.axis === 'right')
+    },
+    legendItems() {
+      if (this.seriesList.length < 2) {
+        return []
+      }
+      return this.seriesList.map(series => {
+        const last = series.points.length ? series.points[series.points.length - 1][1] : null
+        return {
+          name: series.name,
+          color: series.color,
+          valueText: this.formatValue(last, series.unit)
+        }
+      })
     },
     displayValue() {
       const value = this.data?.value
@@ -99,6 +142,30 @@ export default {
       }
       this.initChart()
     },
+    formatValue(value, unit) {
+      if (value === null || value === undefined || Number.isNaN(Number(value))) {
+        return '—'
+      }
+      const number = Number(value)
+      if (unit === 'bytes') {
+        const formatted = formatBytesValue(number)
+        return `${formatted.val} ${formatted.size}`
+      }
+      if (unit === '%') {
+        return `${number.toFixed(1)}%`
+      }
+      const text = Number.isInteger(number) ? String(number) : number.toFixed(1)
+      return unit ? `${text} ${unit}` : text
+    },
+    formatAxisValue(value, unit) {
+      if (unit === 'bytes') {
+        return this.formatValue(value, 'bytes')
+      }
+      if (unit === '%') {
+        return `${Math.round(Number(value))}%`
+      }
+      return String(value)
+    },
     initChart() {
       if (!this.$refs.chart) {
         return
@@ -123,13 +190,55 @@ export default {
       if (Object.keys(axis).length === 0) {
         axis.scale = true
       }
+      const primary = this.seriesList[0] || {unit: this.data?.unit || ''}
+      const rightSeries = this.seriesList.find(series => series.axis === 'right')
+      const yAxis = [{
+        type: 'value',
+        ...axis,
+        axisLine: {show: false},
+        axisTick: {show: false},
+        splitLine: {lineStyle: {opacity: 0.15}},
+        axisLabel: {
+          fontSize: 10,
+          formatter: (value) => this.formatAxisValue(value, primary.unit)
+        }
+      }]
+      if (this.hasRightAxis) {
+        yAxis.push({
+          type: 'value',
+          position: 'right',
+          scale: true,
+          axisLine: {show: false},
+          axisTick: {show: false},
+          splitLine: {show: false},
+          axisLabel: {
+            fontSize: 10,
+            formatter: (value) => this.formatAxisValue(value, rightSeries?.unit || '')
+          }
+        })
+      }
       this.chart.setOption({
         backgroundColor: 'transparent',
         animation: false,
-        grid: {left: 4, right: 8, top: 8, bottom: 2, containLabel: true},
+        grid: {left: 4, right: 8, top: 8, bottom: 8, containLabel: true},
         tooltip: {
           trigger: 'axis',
-          valueFormatter: (value) => `${value}${this.data?.unit || ''}`
+          formatter: (params) => {
+            const list = Array.isArray(params) ? params : [params]
+            if (!list.length) {
+              return ''
+            }
+            const timestamp = Array.isArray(list[0].value) ? list[0].value[0] : null
+            const title = timestamp ? new Date(timestamp).toLocaleTimeString() : ''
+            const rows = list.map(item => {
+              const series = this.seriesList[item.seriesIndex] || {}
+              const value = Array.isArray(item.value) ? item.value[1] : item.value
+              const marker = item.marker || ''
+              const name = item.seriesName ? `${item.seriesName}: ` : ''
+              return `${marker}${name}${this.formatValue(value, series.unit)}`
+            })
+            return [title, ...rows].filter(Boolean).join('<br/>')
+          }
         },
         xAxis: {
           type: 'time',
@@ -139,22 +248,18 @@ export default {
           axisLabel: {show: false},
           splitLine: {show: false}
         },
-        yAxis: {
-          type: 'value',
-          ...axis,
-          axisLine: {show: false},
-          axisTick: {show: false},
-          splitLine: {lineStyle: {opacity: 0.15}},
-          axisLabel: {fontSize: 10}
-        },
-        series: [{
+        yAxis,
+        series: this.seriesList.map((series, index) => ({
+          name: series.name,
           type: 'line',
           symbol: 'none',
           smooth: 0.2,
-          data: this.points,
-          lineStyle: {width: 2, color: '#3b82f6'},
-          areaStyle: {color: 'rgba(59,130,246,0.12)'}
-        }]
+          data: series.points,
+          yAxisIndex: series.axis === 'right' ? 1 : 0,
+          lineStyle: {width: 2, color: series.color},
+          itemStyle: {color: series.color},
+          ...(index === 0 ? {areaStyle: {color: withAlpha(series.color, 0.12)}} : {})
+        }))
       }, true)
     }
   }
@@ -176,6 +281,17 @@ export default {
         <div v-if="statsText" class="dash-series__stats">{{ statsText }}</div>
       </div>
     </div>
+    <div v-if="legendItems.length > 1" class="dash-series__legend">
+      <div
+        v-for="item in legendItems"
+        :key="item.name"
+        class="dash-series__legend-item"
+      >
+        <span class="dash-series__legend-dot" :style="{backgroundColor: item.color}"/>
+        <span class="dash-series__legend-name">{{ item.name }}</span>
+        <span class="dash-series__legend-value">{{ item.valueText }}</span>
+      </div>
+    </div>
     <div ref="chart" class="dash-series__chart"/>
   </div>
 </template>
@@ -185,7 +301,7 @@ export default {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 0 12px 10px 12px;
+  padding: 0 12px 14px 12px;
 }
 
 .dash-series__head {
@@ -222,6 +338,39 @@ export default {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.dash-series__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+
+.dash-series__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.dash-series__legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.dash-series__legend-name {
+  opacity: 0.65;
+}
+
+.dash-series__legend-value {
+  font-weight: 500;
 }
 
 .dash-series__chart {

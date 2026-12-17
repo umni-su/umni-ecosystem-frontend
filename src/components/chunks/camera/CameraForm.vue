@@ -118,6 +118,15 @@ export default {
   methods: {
     init() {
       this.model = this.cameraModel
+      if (this.model.pre_roll_seconds === undefined) {
+        this.model.pre_roll_seconds = 1
+      }
+      if (this.model.post_roll_seconds === undefined) {
+        this.model.post_roll_seconds = 5
+      }
+      if (this.model.detection_interval === undefined) {
+        this.model.detection_interval = 1
+      }
       if (this.modelHasCredentials) {
         this.auth = true
       }
@@ -285,12 +294,12 @@ export default {
               class="mt-4"
             />
             <VTextField
-              v-model.number="model.primary"
+              v-model="model.primary"
               :label="$t('Primary stream')"
               class="mt-4"
             />
             <VTextField
-              v-model.number="model.secondary"
+              v-model="model.secondary"
               :label="$t('Secondary stream')"
               class="mt-4"
             />
@@ -344,6 +353,40 @@ export default {
             v-if="[1,2].indexOf(model.record_mode) > -1"
             v-model="model.record_duration"
           />
+          <VSheet
+            v-if="model.record && [3,4].indexOf(model.record_mode) > -1"
+            class="mt-4"
+          >
+            <div class="text-subtitle-2 mb-2">{{ $t('Detection and clip buffers') }}</div>
+            <VTextField
+              v-model.number="model.pre_roll_seconds"
+              type="number"
+              min="0"
+              max="30"
+              :label="$t('Pre-roll, sec')"
+              :hint="$t('Pre-roll starts from the nearest camera keyframe')"
+              persistent-hint
+            />
+            <VTextField
+              v-model.number="model.post_roll_seconds"
+              type="number"
+              min="0"
+              max="120"
+              class="mt-4"
+              :label="$t('Post-roll, sec')"
+              :hint="$t('Recording continues for this time after motion ends')"
+              persistent-hint
+            />
+            <VTextField
+              v-model.number="model.detection_interval"
+              type="number"
+              min="0.2"
+              max="30"
+              step="0.1"
+              class="mt-4"
+              :label="$t('Detection interval, sec')"
+            />
+          </VSheet>
           <CameraDeleteAfterSelect
             v-if="model.record"
             v-model="model.delete_after"

@@ -8,6 +8,24 @@ export default {
     camera: {
       type: Object,
       required: true
+    },
+    stream: {
+      type: Object,
+      default: null
+    }
+  },
+  computed: {
+    lastMessage() {
+      return this.$store.getters['getWsLastMessage']
+    },
+    live() {
+      return !!this.stream?.has_live_frame
+    },
+    resolution() {
+      if (this.stream?.width && this.stream?.height) {
+        return `${this.stream.width}×${this.stream.height}`
+      }
+      return null
     }
   },
   data() {
@@ -15,11 +33,6 @@ export default {
       alert: false,
       src: null,
       height: 200
-    }
-  },
-  computed: {
-    lastMessage() {
-      return this.$store.getters['getWsLastMessage']
     }
   },
   watch: {
@@ -90,6 +103,58 @@ export default {
         <div class="overflow text-white pa-4">
           <div class="text-h6 ma-0 title">
             {{ camera.name }}
+          </div>
+
+          <div
+            v-if="stream"
+            class="d-flex flex-wrap ga-1 mt-1"
+          >
+            <VChip
+              size="x-small"
+              :color="live ? 'success' : 'error'"
+              variant="flat"
+            >
+              <VIcon
+                start
+                size="12"
+                :icon="live ? 'mdi-video' : 'mdi-video-off'"
+              />
+              {{ live ? `${Number(stream.fps || 0).toFixed(1)} fps` : $t('No signal') }}
+            </VChip>
+            <VChip
+              v-if="resolution"
+              size="x-small"
+              color="grey-darken-3"
+              variant="flat"
+            >
+              {{ resolution }}
+            </VChip>
+            <VChip
+              v-if="stream.viewers > 0"
+              size="x-small"
+              color="info"
+              variant="flat"
+            >
+              <VIcon
+                start
+                size="12"
+                icon="mdi-account-group"
+              />
+              {{ stream.viewers }}
+            </VChip>
+            <VChip
+              v-if="stream.recording"
+              size="x-small"
+              color="error"
+              variant="flat"
+            >
+              <VIcon
+                start
+                size="12"
+                icon="mdi-record-circle"
+              />
+              REC
+            </VChip>
           </div>
 
           <div class="bottom">

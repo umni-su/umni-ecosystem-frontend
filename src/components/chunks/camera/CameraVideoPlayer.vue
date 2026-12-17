@@ -9,12 +9,18 @@
       playsinline
       @error="handleError"
     >
-      <source
-        :src="src"
-        type="video/mp4"
-      >
       Your browser does not support HTML5 video.
     </video>
+    <div
+      v-if="loading || externalLoading"
+      class="video-loading d-flex align-center justify-center"
+    >
+      <VProgressCircular
+        indeterminate
+        color="primary"
+        size="48"
+      />
+    </div>
     <div
       v-if="error"
       class="error"
@@ -41,51 +47,86 @@ export default {
     src: {
       type: String,
       required: true
+    },
+    externalLoading: {
+      type: Boolean,
+      default: false
     }
   },
   data() {
     return {
       player: null,
-      videoObjectUrl: '',
+      loading: false,
       error: null,
-      loading: false
+      loadedSrc: null,
+      bound: false
+    }
+  },
+  watch: {
+    src: {
+      immediate: false,
+      handler(newSrc) {
+        if (newSrc && newSrc !== this.loadedSrc) {
+          this.$nextTick(() => this.loadSource(newSrc))
+        }
+      }
     }
   },
   mounted() {
-    this.setupVideoPlayer()
+    this.$nextTick(() => {
+      this.bindPlayer()
+      this.loadSource(this.src)
+    })
   },
   beforeUnmount() {
-    if (this.videoObjectUrl) {
-      URL.revokeObjectURL(this.videoObjectUrl)
+    if (this.player) {
+      this.player.removeEventListener('timeupdate', this.onTimeUpdate)
+      this.player.removeEventListener('canplay', this.onCanPlay)
     }
   },
   methods: {
-    onTimeUpdate(e) {
+    bindPlayer() {
+      if (this.bound || !this.$refs.videoPlayer) return
+      this.player = this.$refs.videoPlayer
+      this.player.addEventListener('timeupdate', this.onTimeUpdate)
+      this.player.addEventListener('canplay', this.onCanPlay)
+      this.bound = true
+    },
+    onCanPlay() {
+      this.loading = false
+    },
+    onTimeUpdate() {
+      if (this.externalLoading) return
+      if (!this.player || !this.event?.start) return
       const seconds = Math.floor(this.player.currentTime)
       const date = moment(this.event.start).add(seconds, 'seconds').toDate()
       this.$store.commit('updatePlayback', {seconds, date})
     },
-    setupVideoPlayer() {
+    loadSource(src) {
+      if (!src) return
+      if (!this.player) this.bindPlayer()
+      if (!this.player || this.loadedSrc === src) return
+      this.loadedSrc = src
+      this.error = null
       this.loading = true
       try {
-        this.$nextTick(() => {
-          this.player = this.$refs.videoPlayer
-          this.player.addEventListener('timeupdate', this.onTimeUpdate)
-          this.player.src = this.src
-          this.player.load()
-          this.player.play().catch(e => {
+        this.player.pause()
+        this.player.src = src
+        this.player.load()
+        const playPromise = this.player.play()
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(e => {
             console.log('Autoplay prevented:', e)
           })
-        })
+        }
       } catch (err) {
-        console.error('Error loading video:', err)
-        this.error = err.response?.data?.detail || 'Failed to load video'
-      } finally {
         this.loading = false
+        console.error('Error loading video:', err)
+        this.error = err?.response?.data?.detail || 'Failed to load video'
       }
     },
-    handleError(e) {
-      console.error('Video error:', e)
+    handleError() {
+      this.loading = false
       this.error = 'Video playback error'
     }
   }
@@ -102,6 +143,13 @@ video {
   width: 100%;
   max-height: 80vh;
   background: #000;
+}
+
+.video-loading {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }
 
 .error {

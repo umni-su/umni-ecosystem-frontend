@@ -78,7 +78,8 @@ export default {
 
 <template>
   <VCard
-    variant="outlined"
+    border="md"
+    elevation="0"
     class="dash-widget"
     :class="{'dash-widget--edit': edit, 'dash-widget--link': !!link && !edit}"
     @click="onCardClick"
@@ -92,7 +93,10 @@ export default {
           v-if="edit"
           class="dash-widget__drag"
         >
-          <VIcon icon="mdi-drag" size="18"/>
+          <VIcon
+            icon="mdi-drag"
+            size="18"
+          />
         </span>
         <VIcon
           v-else
@@ -147,7 +151,10 @@ export default {
       class="dash-widget__resize"
       @pointerdown.prevent.stop="$emit('resize-start', $event)"
     >
-      <VIcon icon="mdi-resize-bottom-right" size="16"/>
+      <VIcon
+        icon="mdi-resize-bottom-right"
+        size="16"
+      />
     </div>
   </VCard>
 </template>

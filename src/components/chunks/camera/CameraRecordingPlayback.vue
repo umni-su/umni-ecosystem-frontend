@@ -13,7 +13,11 @@ export default {
       return this.$store.getters['getPlayback']
     },
     percent() {
-      return Math.floor(100 * this.playback.seconds / this.event.recording.duration)
+      const duration = this.event?.recording?.duration || 0
+      if (duration <= 0) {
+        return 0
+      }
+      return Math.min(100, Math.floor(100 * this.playback.seconds / duration))
     },
     area() {
       return this.event.area

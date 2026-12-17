@@ -447,11 +447,13 @@ export default {
           class="dashboard-select"
           @update:model-value="selectDashboard"
         />
-        <VChip v-else-if="dashboard" variant="tonal">
+        <VChip
+          v-else-if="dashboard"
+          variant="tonal"
+        >
           {{ dashboard.name }}
         </VChip>
         <AlarmToggleWidget/>
-        <SecurityToggleWidget/>
       </div>
       <div
         v-if="canManage"

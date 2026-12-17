@@ -19,6 +19,7 @@ export default {
     return {
       src: null,
       original: null,
+      originalLoading: false,
       open: false
     }
   },
@@ -26,6 +27,7 @@ export default {
     event: {
       deep: true,
       handler(newVal, oldVal) {
+        this.original = null
         this.getPreview()
       }
     }
@@ -37,13 +39,22 @@ export default {
     getPreview() {
       this.$store.dispatch('getCameraEventScreenshot', {id: this.event.id, type: 'resized'}).then(res => {
         this.src = res
-      })
+      }).catch(() => {})
     },
-    getOriginal() {
-      this.$store.dispatch('getCameraEventScreenshot', {id: this.event.id, type: 'original'}).then(res => {
-        this.src = res
-        this.original = res
-      })
+    async getOriginal() {
+      if (this.originalLoading) return
+      this.originalLoading = true
+      try {
+        const res = await this.$store.dispatch('getCameraEventScreenshot', {id: this.event.id, type: 'original'})
+        if (res) {
+          this.original = res
+          this.src = res
+        }
+      } catch (e) {
+        // оставляем resized-превью
+      } finally {
+        this.originalLoading = false
+      }
     },
     downloadEvent() {
       const link = document.createElement('a')
@@ -94,6 +105,7 @@ export default {
         <VImg
           v-if="src"
           class="cursor-pointer"
+          width="100%"
           :src="src"
         />
         <ModalDialog
@@ -102,8 +114,16 @@ export default {
           max-width="1000"
           width="100%"
         >
-          <VImg
+          <img
+            v-if="original"
             :src="original"
+            class="original-image"
+            alt=""
+          >
+          <VProgressCircular
+            v-else
+            indeterminate
+            color="primary"
           />
         </ModalDialog>
       </VSheet>
@@ -122,5 +142,13 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.original-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 80vh;
+  object-fit: contain;
 }
 </style>

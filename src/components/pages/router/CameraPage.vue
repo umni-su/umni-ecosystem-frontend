@@ -3,10 +3,11 @@ import CameraRecordDot from '../../chunks/camera/CameraRecordDot.vue'
 import CameraForm from '../../chunks/camera/CameraForm.vue'
 import SidebarPanel from '../../chunks/SidebarPanel.vue'
 import CameraRootArea from '../../chunks/camera/CameraRootArea.vue'
+import CameraMetricsChart from '../../chunks/camera/CameraMetricsChart.vue'
 
 export default {
   name: 'CameraPage',
-  components: {CameraRootArea, SidebarPanel, CameraForm, CameraRecordDot},
+  components: {CameraMetricsChart, CameraRootArea, SidebarPanel, CameraForm, CameraRecordDot},
   props: {
     id: {
       type: Number,
@@ -22,7 +23,12 @@ export default {
       url: null,
       src: null,
       open: true,
-      openMotions: false
+      openMotions: false,
+      streamInfo: null,
+      streamTimer: null,
+      metrics: [],
+      metricsMinutes: 10,
+      metricsLoading: false
     }
   },
 
@@ -38,6 +44,9 @@ export default {
     },
     tracker() {
       return this.$store.getters['getTracker']
+    },
+    streamLive() {
+      return !!this.streamInfo?.has_live_frame
     }
   },
   watch: {
@@ -45,8 +54,12 @@ export default {
       if (typeof this.id === 'number') {
         this.pause()
         await this.getCamera()
+        await Promise.all([this.loadStreamInfo(), this.loadMetrics()])
         await this.play()
       }
+    },
+    metricsMinutes() {
+      this.loadMetrics()
     },
     lastMessage: {
       deep: true,
@@ -66,13 +79,45 @@ export default {
   },
   async mounted() {
     await this.getCamera()
+    await Promise.all([this.loadStreamInfo(), this.loadMetrics()])
+    this.streamTimer = setInterval(() => {
+      this.loadStreamInfo()
+      this.loadMetrics()
+    }, 3000)
     this.playing = true
   },
   beforeUnmount() {
-    this.$refs.stream.stop()
+    if (this.$refs.stream) {
+      this.$refs.stream.stop()
+    }
+    if (this.streamTimer) {
+      clearInterval(this.streamTimer)
+      this.streamTimer = null
+    }
     window.stop()
   },
   methods: {
+    async loadStreamInfo() {
+      try {
+        const list = await this.$store.dispatch('getCameraStreams')
+        this.streamInfo = list.find((item) => item.camera_id === this.id) || null
+      } catch (e) {
+        // ignore diagnostics errors
+      }
+    },
+    async loadMetrics() {
+      this.metricsLoading = true
+      try {
+        this.metrics = await this.$store.dispatch('getCameraMetricsHistory', {
+          id: this.id,
+          minutes: this.metricsMinutes
+        })
+      } catch (e) {
+        // ignore diagnostics errors
+      } finally {
+        this.metricsLoading = false
+      }
+    },
     async play() {
       await this.$refs.stream.start()
       this.playing = true
@@ -123,6 +168,76 @@ export default {
         class="mr-2"
       />
 
+      <template v-if="streamInfo">
+        <VChip
+          size="small"
+          class="mr-2"
+          :color="streamLive ? 'success' : 'error'"
+          variant="tonal"
+        >
+          <VIcon
+            start
+            size="14"
+            :icon="streamLive ? 'mdi-video' : 'mdi-video-off'"
+          />
+          {{ streamLive ? `${Number(streamInfo.fps || 0).toFixed(1)} fps` : $t('No signal') }}
+        </VChip>
+        <VChip
+          v-if="streamInfo.width && streamInfo.height"
+          size="small"
+          class="mr-2"
+          variant="tonal"
+        >
+          {{ streamInfo.width }}×{{ streamInfo.height }}
+          <template v-if="streamInfo.video_codec">
+            · {{ streamInfo.video_codec }}
+          </template>
+        </VChip>
+        <VChip
+          v-if="streamInfo.detection_ms_avg > 0"
+          size="small"
+          class="mr-2"
+          variant="tonal"
+        >
+          <VIcon
+            start
+            size="14"
+            icon="mdi-motion-sensor"
+          />
+          {{ Number(streamInfo.detection_ms_avg).toFixed(1) }} ms
+          <template v-if="streamInfo.analytics_source">
+            · {{ streamInfo.analytics_source }}
+          </template>
+        </VChip>
+        <VChip
+          v-if="streamInfo.viewers > 0"
+          size="small"
+          class="mr-2"
+          variant="tonal"
+        >
+          <VIcon
+            start
+            size="14"
+            icon="mdi-account-group"
+          />
+          {{ streamInfo.viewers }}
+        </VChip>
+        <VChip
+          v-if="streamInfo.recording"
+          size="small"
+          class="mr-2"
+          color="error"
+          variant="tonal"
+        >
+          <VIcon
+            start
+            size="14"
+            icon="mdi-record-circle"
+          />
+          REC{{ streamInfo.recording_copy ? ' · copy' : '' }}
+        </VChip>
+      </template>
+
       <VBtn
         :icon="!hideDrawings ? 'mdi-texture-box' : 'mdi-texture'"
         :color="!hideDrawings ? 'orange' : 'secondary'"
@@ -167,6 +282,12 @@ export default {
         @click="openModal"
       />
     </VSheet>
+    <CameraMetricsChart
+      v-model:minutes="metricsMinutes"
+      :points="metrics"
+      :loading="metricsLoading"
+      class="mt-2"
+    />
     <SidebarPanel
       v-model="open"
       :title="title"

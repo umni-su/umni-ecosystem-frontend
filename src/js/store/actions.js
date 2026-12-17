@@ -350,6 +350,16 @@ export default {
       return res.data
     }
   },
+  async getCameraStreams() {
+    const res = await axios.get(`${API}cameras/streams`)
+    return res ? res.data : []
+  },
+  async getCameraMetricsHistory(_, {id, minutes = 10}) {
+    const res = await axios.get(`${API}cameras/${id}/metrics/history`, {
+      params: {minutes}
+    })
+    return res ? res.data : []
+  },
   async getCamera({commit}, id) {
     commit('setLoading', true)
     const res = await axios.get(`${API}cameras/${id}`).finally(() => {
@@ -469,10 +479,18 @@ export default {
     const res = await fetch(
       `/api/cameras/events/${id}/${type}`,
       {
+        cache: 'no-store',
         headers: {
           Authorization: `Bearer ${state.token}`
         }
       })
+    if (!res.ok) {
+      throw new Error(`Screenshot request failed: ${res.status}`)
+    }
+    const contentType = res.headers.get('content-type') || ''
+    if (!contentType.startsWith('image/')) {
+      throw new Error(`Unexpected screenshot content-type: ${contentType}`)
+    }
     return await getBase64Image(res)
   },
 
