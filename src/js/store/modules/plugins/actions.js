@@ -4,7 +4,7 @@ import {getBase64Image} from '../../../helpers/resToBase64.js'
 export default {
   async getPlugins({commit}, data) {
     commit('setLoading', true)
-    const res = await axios.get('/api/plugins', data).finally(() => {
+    const res = await axios.get('/api/plugins').finally(() => {
       commit('setLoading', false)
     })
 
@@ -12,6 +12,45 @@ export default {
       commit('setPlugins', res.data)
       return res.data
     }
+  },
+  async getStoreCatalog({commit}, refresh = false) {
+    commit('setLoading', true)
+    const res = await axios.get('/api/plugins/store', {
+      params: refresh ? {refresh: true} : {}
+    }).finally(() => {
+      commit('setLoading', false)
+    })
+    if (res) {
+      commit('setCatalogList', res.data)
+      return res.data
+    }
+  },
+  async refreshStore({commit}) {
+    commit('setLoading', true)
+    const res = await axios.post('/api/plugins/store/refresh').finally(() => {
+      commit('setLoading', false)
+    })
+    if (res) {
+      commit('setCatalogList', res.data)
+      return res.data
+    }
+  },
+  async installStorePlugin({commit}, {plugin_id, version}) {
+    const params = version ? {version} : {}
+    const res = await axios.post(`/api/plugins/store/${plugin_id}/install`, null, {params})
+    return res.data
+  },
+  async uploadPlugin({commit}, file) {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await axios.post('/api/plugins/upload', form)
+    return res.data
+  },
+  async deletePlugin({commit}, {id, purge}) {
+    const res = await axios.delete(`/api/plugins/${id}`, {
+      params: {purge: !!purge}
+    })
+    return res.data
   },
   async getPluginSchema({commit}, id) {
     commit('setLoading', true)

@@ -2,6 +2,9 @@ export default {
   setPlugins(state, plugins) {
     state.pluginsList = plugins
   },
+  setCatalogList(state, plugins) {
+    state.catalogList = plugins
+  },
   addPlugin(state, plugin) {
     const index = state.pluginsList.findIndex(p=> p.id === plugin.id)
     if (index > -1) {

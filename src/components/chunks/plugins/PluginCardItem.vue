@@ -7,6 +7,7 @@ import ConfigurationDynamicField from '../configuration/ConfigurationDynamicFiel
 export default {
   name: 'PluginCardItem',
   components: {ConfigurationDynamicField, ModalDialog, ConfirmationDialog},
+  emits: ['changed'],
   props: {
     plugin: {
       type: Object,
@@ -25,6 +26,20 @@ export default {
   computed: {
     isCore() {
       return this.plugin.is_core
+    },
+    isInstalled() {
+      return this.plugin.installed !== false
+    },
+    hasError() {
+      return this.plugin.status === 'error' && !!this.plugin.error_message
+    }
+  },
+  watch: {
+    'plugin.active': function (value) {
+      this.active = value
+    },
+    'plugin.version': function () {
+      this.getImage()
     }
   },
   async created() {
@@ -32,8 +47,15 @@ export default {
     this.active = this.plugin.active
   },
   methods: {
+    errorText(e) {
+      return e?.response?.data?.detail || e?.response?.data?.message || e?.message || 'Error'
+    },
     async getImage() {
-      this.src = await this.$store.dispatch('plugins/getPluginLogo', this.plugin.name)
+      try {
+        this.src = await this.$store.dispatch('plugins/getPluginLogo', this.plugin.name)
+      } catch (e) {
+        this.src = null
+      }
     },
     async togglePluginState() {
       const active = !this.active
@@ -49,7 +71,7 @@ export default {
           plugin_id: this.plugin.id,
           active: active
         }).catch((e) => {
-          this.$store.commit('addNotification', createErrorNotification(e.response.data.message))
+          this.$store.commit('addNotification', createErrorNotification(this.errorText(e)))
         }).finally(() => {
           this.loading = false
         })
@@ -57,31 +79,76 @@ export default {
           this.$store.commit('addNotification', createSuccessNotification(res.message))
           this.active = active
           this.$store.commit('plugins/addPlugin', {...this.plugin, ...{active: this.active}})
+          this.$emit('changed')
+        } else {
+          this.$emit('changed')
         }
       }
     },
     async getSchema() {
-      this.config = await this.$store.dispatch('plugins/getPluginSchema', this.plugin.id)
-      this.opened = true
+      this.loading = true
+      try {
+        this.config = await this.$store.dispatch('plugins/getPluginSchema', this.plugin.id)
+        this.opened = true
+      } catch (e) {
+        this.$store.commit('addNotification', createErrorNotification(this.errorText(e)))
+      } finally {
+        this.loading = false
+      }
     },
     async savePluginSchema() {
+      if (!this.config.fields) {
+        return
+      }
       const fields = {}
       Object.keys(this.config.fields).map(key => {
         fields[key] = this.config.fields[key].value
         return key
       })
-      const res = await this.$store.dispatch('plugins/savePluginSchema', {
-        id: this.plugin.id,
-        config: {
-          name: this.config.model_name,
-          schema: fields
+      this.loading = true
+      try {
+        const res = await this.$store.dispatch('plugins/savePluginSchema', {
+          id: this.plugin.id,
+          config: {
+            name: this.config.model_name,
+            schema: fields
+          }
+        })
+        if (res) {
+          this.config = res
+          this.$store.commit('addNotification', createSuccessNotification(this.$t('Saved')))
+          this.$emit('changed')
         }
+      } catch (e) {
+        this.$store.commit('addNotification', createErrorNotification(this.errorText(e)))
+      } finally {
+        this.loading = false
+      }
+    },
+    async removePlugin(purge) {
+      const ok = await this.$refs.confirm.show({
+        title: purge ? 'Удалить плагин и все данные' : 'Удалить плагин',
+        message: purge
+          ? 'Будут удалены файлы плагина и все его данные. Устройства и правила должны быть удалены заранее.'
+          : 'Файлы плагина будут удалены, настройки и устройства сохранятся для переустановки.',
+        okText: this.$t('Delete'),
+        okColor: 'error',
+        okIcon: 'mdi-delete'
       })
-      if (res) {
-        this.$store.commit(
-          'addNotification',
-          createSuccessNotification(this.$t('Saved'))
-        )
+      if (ok) {
+        this.loading = true
+        try {
+          const res = await this.$store.dispatch('plugins/deletePlugin', {
+            id: this.plugin.id,
+            purge: purge
+          })
+          this.$store.commit('addNotification', createSuccessNotification(res.message))
+          this.$emit('changed')
+        } catch (e) {
+          this.$store.commit('addNotification', createErrorNotification(this.errorText(e)))
+        } finally {
+          this.loading = false
+        }
       }
     }
   }
@@ -92,7 +159,7 @@ export default {
     :disabled="loading"
     :loading="loading"
     hover
-    class="text-center pt-4"
+    class="text-center pt-4 h-100"
   >
     <VCardTitle>
       <VImg
@@ -107,7 +174,23 @@ export default {
     <VCardSubtitle>
       {{ plugin.description }}
     </VCardSubtitle>
-    <VCardSubtitle class="pt-2 d">
+    <VCardSubtitle class="pt-2 d-flex flex-wrap justify-center ga-1">
+      <VChip
+        v-if="plugin.status"
+        size="small"
+        :color="plugin.status === 'error' ? 'error' : (plugin.status === 'running' ? 'success' : 'default')"
+        variant="tonal"
+      >
+        {{ plugin.status }}
+      </VChip>
+      <VChip
+        v-if="!isInstalled"
+        size="small"
+        color="warning"
+        variant="tonal"
+      >
+        Не установлен
+      </VChip>
       <VBtn
         prepend-icon="mdi-account"
         variant="text"
@@ -127,9 +210,19 @@ export default {
         :text="plugin.version"
       />
     </VCardSubtitle>
+    <VCardText v-if="hasError">
+      <VAlert
+        density="compact"
+        type="error"
+        variant="tonal"
+        class="text-caption text-left"
+      >
+        {{ plugin.error_message }}
+      </VAlert>
+    </VCardText>
     <VCardActions class="px-4 justify-center">
       <VBtn
-        v-if="!isCore"
+        v-if="!isCore && isInstalled"
         size="small"
         density="comfortable"
         icon="mdi-power-standby"
@@ -138,6 +231,7 @@ export default {
         @click="togglePluginState"
       />
       <VBtn
+        v-if="isInstalled"
         size="small"
         density="comfortable"
         color="default"
@@ -145,7 +239,25 @@ export default {
         @click="getSchema"
       />
       <VBtn
-        v-tooltip="plugin.url"
+        v-if="!isCore"
+        size="small"
+        density="comfortable"
+        color="default"
+        icon="mdi-delete-outline"
+        v-tooltip="'Удалить плагин (данные сохранить)'"
+        @click="removePlugin(false)"
+      />
+      <VBtn
+        v-if="!isCore"
+        size="small"
+        density="comfortable"
+        color="error"
+        icon="mdi-delete-forever"
+        v-tooltip="'Удалить плагин и все данные'"
+        @click="removePlugin(true)"
+      />
+      <VBtn
+        v-if="plugin.url"
         size="small"
         density="comfortable"
         color="default"
@@ -157,10 +269,11 @@ export default {
     <ModalDialog
       v-if="config.fields"
       v-model="opened"
+      :title="plugin.display_name"
     >
-      {{ config.fields }}
       <ConfigurationDynamicField
         v-for="(field, key) in config.fields"
+        :key="key"
         v-model="config.fields[key].value"
         class="mb-4"
         :field="field"
