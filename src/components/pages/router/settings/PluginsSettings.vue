@@ -1,11 +1,12 @@
 <script>
 import PluginCardItem from '../../../chunks/plugins/PluginCardItem.vue'
 import ModalDialog from '../../../chunks/ModalDialog.vue'
+import MarkdownView from '../../../chunks/MarkdownView.vue'
 import {createErrorNotification, createSuccessNotification} from '../../../../js/helpers/notificationHelper.js'
 
 export default {
   name: 'PluginsSettings',
-  components: {PluginCardItem, ModalDialog},
+  components: {PluginCardItem, ModalDialog, MarkdownView},
   data() {
     return {
       tab: 'installed',
@@ -328,6 +329,7 @@ export default {
       v-model="detailsOpened"
       :title="detailsPlugin?.display_name"
       :subtitle="detailsPlugin?.author"
+      :width="780"
     >
       <div v-if="detailsPlugin" class="plugin-details">
         <div class="d-flex flex-wrap ga-1 mb-3">
@@ -354,7 +356,7 @@ export default {
           class="mb-2 rounded"
           cover
         />
-        <div class="plugin-description">{{ detailsPlugin.description || detailsPlugin.summary }}</div>
+        <MarkdownView :source="detailsPlugin.description || detailsPlugin.summary"/>
       </div>
       <template #actions>
         <VBtn
@@ -372,10 +374,4 @@ export default {
 </template>
 
 <style scoped>
-.plugin-description {
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
 </style>

@@ -52,6 +52,10 @@ export default {
     })
     return res.data
   },
+  async getPluginReadme({commit}, name) {
+    const res = await axios.get(`/api/plugins/${name}/readme`)
+    return res?.data?.content || ''
+  },
   async getPluginSchema({commit}, id) {
     commit('setLoading', true)
     const res = await axios.get(`/api/plugins/${id}/schema`).finally(() => {

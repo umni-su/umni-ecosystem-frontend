@@ -2,11 +2,12 @@
 import {createErrorNotification, createSuccessNotification} from '../../../js/helpers/notificationHelper.js'
 import ConfirmationDialog from '../ConfirmationDialog.vue'
 import ModalDialog from '../ModalDialog.vue'
+import MarkdownView from '../MarkdownView.vue'
 import ConfigurationDynamicField from '../configuration/ConfigurationDynamicField.vue'
 
 export default {
   name: 'PluginCardItem',
-  components: {ConfigurationDynamicField, ModalDialog, ConfirmationDialog},
+  components: {ConfigurationDynamicField, ModalDialog, MarkdownView, ConfirmationDialog},
   emits: ['changed'],
   props: {
     plugin: {
@@ -20,6 +21,9 @@ export default {
       active: false,
       loading: false,
       opened: false,
+      readmeOpened: false,
+      readmeLoading: false,
+      readmeContent: '',
       config: {}
     }
   },
@@ -94,6 +98,17 @@ export default {
         this.$store.commit('addNotification', createErrorNotification(this.errorText(e)))
       } finally {
         this.loading = false
+      }
+    },
+    async getReadme() {
+      this.readmeLoading = true
+      try {
+        this.readmeContent = await this.$store.dispatch('plugins/getPluginReadme', this.plugin.name)
+        this.readmeOpened = true
+      } catch (e) {
+        this.$store.commit('addNotification', createErrorNotification(this.errorText(e)))
+      } finally {
+        this.readmeLoading = false
       }
     },
     async savePluginSchema() {
@@ -239,6 +254,16 @@ export default {
         @click="getSchema"
       />
       <VBtn
+        v-if="isInstalled"
+        size="small"
+        density="comfortable"
+        color="default"
+        icon="mdi-book-open-variant"
+        :loading="readmeLoading"
+        v-tooltip="'README'"
+        @click="getReadme"
+      />
+      <VBtn
         v-if="!isCore"
         size="small"
         density="comfortable"
@@ -285,6 +310,13 @@ export default {
           @click="savePluginSchema"
         />
       </template>
+    </ModalDialog>
+    <ModalDialog
+      v-model="readmeOpened"
+      :title="`${plugin.display_name} — README`"
+      :width="780"
+    >
+      <MarkdownView :source="readmeContent"/>
     </ModalDialog>
     <ConfirmationDialog ref="confirm"/>
   </VCard>

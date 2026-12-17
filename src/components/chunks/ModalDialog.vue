@@ -13,6 +13,10 @@ export default {
     modelValue: {
       type: Boolean,
       default: false
+    },
+    width: {
+      type: [String, Number],
+      default: 600
     }
   },
   emits: ['update:model-value'],
@@ -39,9 +43,12 @@ export default {
   <VDialog
     v-model="open"
     persistent
-    width="600"
+    :width="width"
   >
-    <VCard>
+    <VCard
+      class="d-flex flex-column"
+      max-height="85vh"
+    >
       <template #title>
         {{ title }}
       </template>
@@ -49,7 +56,9 @@ export default {
         {{ subtitle }}
       </template>
       <template #text>
-        <slot />
+        <div class="modal-scroll">
+          <slot />
+        </div>
       </template>
       <template
         v-if="$slots.actions"
@@ -71,5 +80,8 @@ export default {
 </template>
 
 <style scoped>
-
+.modal-scroll {
+  overflow-y: auto;
+  max-height: 65vh;
+}
 </style>
