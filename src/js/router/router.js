@@ -11,6 +11,7 @@ import StorageSettings from '../../components/pages/router/settings/StorageSetti
 import CamerasPage from '../../components/pages/router/CamerasPage.vue'
 import CameraPage from '../../components/pages/router/CameraPage.vue'
 import PresencePage from '../../components/pages/router/PresencePage.vue'
+import PresenceDictionaryPage from '../../components/pages/router/PresenceDictionaryPage.vue'
 import CameraEventsPage from '../../components/pages/router/CameraEventsPage.vue'
 import CameraEventPage from '../../components/pages/router/CameraEventPage.vue'
 import RulesPage from '../../components/pages/router/RulesPage.vue'
@@ -112,8 +113,18 @@ const routes = [
   },
   {
     path: '/presence',
-    name: 'presence',
-    component: PresencePage
+    children: [
+      {
+        path: '',
+        name: 'presence',
+        component: PresencePage
+      },
+      {
+        path: 'dictionary',
+        name: 'presence-dictionary',
+        component: PresenceDictionaryPage
+      }
+    ]
   },
   {
     path: '/rules',

@@ -1,6 +1,12 @@
 <script>
+import ConfirmationDialog from '../ConfirmationDialog.vue'
+import {createErrorNotification, createSuccessNotification} from '../../../js/helpers/notificationHelper.js'
+
 export default {
   name: 'PresenceZoneCard',
+  components: {
+    ConfirmationDialog
+  },
   props: {
     zone: {
       type: Object,
@@ -10,9 +16,6 @@ export default {
   emits: [
     'edit-zone',
     'delete-zone',
-    'add-alias',
-    'edit-alias',
-    'delete-alias',
     'add-binding',
     'edit-binding',
     'delete-binding',
@@ -21,6 +24,17 @@ export default {
     'delete-rule',
     'toggle-rule'
   ],
+  data() {
+    return {
+      aliasDraft: '',
+      addAliasLoading: false,
+      addAliasError: '',
+      editingAliasId: null,
+      editAliasDraft: '',
+      editAliasError: '',
+      editAliasLoading: false
+    }
+  },
   computed: {
     activeBindings() {
       return (this.zone.bindings || []).filter(item => item.active).length
@@ -96,6 +110,89 @@ export default {
       if (online === true) return 'success'
       if (online === false) return 'warning'
       return 'default'
+    },
+    errorText(e, fallback) {
+      const detail = e?.response?.data?.detail
+      if (typeof detail === 'string') return detail
+      if (Array.isArray(detail)) {
+        return detail.map(item => item?.msg || String(item)).join('; ')
+      }
+      return fallback
+    },
+    async addAlias() {
+      const alias = this.aliasDraft.trim()
+      if (!alias || this.addAliasLoading) return
+      this.addAliasLoading = true
+      this.addAliasError = ''
+      try {
+        await this.$store.dispatch('presence/addZoneAlias', {
+          zoneId: this.zone.id,
+          alias
+        })
+        this.aliasDraft = ''
+        this.$store.commit('addNotification', createSuccessNotification(
+          this.$t('Presence alias saved')
+        ))
+      } catch (e) {
+        this.addAliasError = this.errorText(e, this.$t('Failed to save presence alias'))
+        this.$store.commit('addNotification', createErrorNotification(this.addAliasError))
+      } finally {
+        this.addAliasLoading = false
+      }
+    },
+    startEditAlias(alias) {
+      this.editingAliasId = alias.id
+      this.editAliasDraft = alias.alias || ''
+      this.editAliasError = ''
+    },
+    cancelEditAlias() {
+      this.editingAliasId = null
+      this.editAliasDraft = ''
+      this.editAliasError = ''
+    },
+    async saveEditAlias(alias) {
+      const text = this.editAliasDraft.trim()
+      if (!text || this.editAliasLoading) return
+      this.editAliasLoading = true
+      this.editAliasError = ''
+      try {
+        await this.$store.dispatch('presence/updateZoneAlias', {
+          zoneId: this.zone.id,
+          aliasId: alias.id,
+          alias: text
+        })
+        this.$store.commit('addNotification', createSuccessNotification(
+          this.$t('Presence alias saved')
+        ))
+        this.cancelEditAlias()
+      } catch (e) {
+        this.editAliasError = this.errorText(e, this.$t('Failed to save presence alias'))
+        this.$store.commit('addNotification', createErrorNotification(this.editAliasError))
+      } finally {
+        this.editAliasLoading = false
+      }
+    },
+    async deleteAlias(alias) {
+      const ok = await this.$refs.conf.show({
+        title: this.$t('Delete alias'),
+        message: this.$t('Presence zone alias will be removed'),
+        okText: this.$t('Delete'),
+        okIcon: 'mdi-trash-can'
+      })
+      if (!ok) return
+      try {
+        await this.$store.dispatch('presence/deleteZoneAlias', {
+          zoneId: this.zone.id,
+          aliasId: alias.id
+        })
+        this.$store.commit('addNotification', createSuccessNotification(
+          this.$t('Presence alias deleted')
+        ))
+      } catch (e) {
+        this.$store.commit('addNotification', createErrorNotification(
+          this.errorText(e, this.$t('Failed to delete presence alias'))
+        ))
+      }
     }
   }
 }
@@ -177,50 +274,113 @@ export default {
         {{ zone.description }}
       </div>
 
-      <div class="d-flex align-center justify-space-between mb-1">
-        <div class="text-subtitle-2">
-          {{ $t('Presence zone aliases') }}
-        </div>
+      <div class="text-subtitle-2 mb-1">
+        {{ $t('Presence zone aliases') }}
+      </div>
+      <div class="text-caption text-medium-emphasis mb-2">
+        {{ $t('Presence alias usage hint') }}
+      </div>
+      <div class="d-flex align-center ga-2 mb-2">
+        <VTextField
+          v-model="aliasDraft"
+          density="compact"
+          hide-details
+          :label="$t('Presence alias')"
+          :placeholder="$t('Presence alias hint')"
+          prepend-inner-icon="mdi-tag-plus-outline"
+          @keyup.enter="addAlias"
+        />
         <VBtn
-          size="small"
+          color="primary"
           variant="tonal"
           prepend-icon="mdi-plus"
+          :loading="addAliasLoading"
+          :disabled="!aliasDraft.trim() || addAliasLoading"
           :text="$t('Add alias')"
-          @click="$emit('add-alias', zone)"
+          @click="addAlias"
         />
       </div>
+      <VAlert
+        v-if="addAliasError"
+        class="mb-2"
+        variant="tonal"
+        density="compact"
+        color="error"
+        closable
+        :text="addAliasError"
+        @click:close="addAliasError = ''"
+      />
       <div
         v-if="zone.aliases?.length"
-        class="d-flex flex-wrap ga-2 mb-3"
+        class="mb-3"
       >
         <div
           v-for="alias in zone.aliases"
           :key="alias.id"
-          class="d-inline-flex align-center rounded border px-1"
+          class="d-flex align-center ga-2 mb-1"
         >
-          <VChip
-            size="small"
-            variant="tonal"
-            color="secondary"
-          >
-            {{ alias.alias }}
-          </VChip>
-          <VBtn
-            icon="mdi-pencil-outline"
-            variant="text"
-            size="x-small"
-            density="compact"
-            @click="$emit('edit-alias', {zone, alias})"
-          />
-          <VBtn
-            icon="mdi-close"
-            variant="text"
-            size="x-small"
-            density="compact"
-            color="error"
-            @click="$emit('delete-alias', {zone, alias})"
-          />
+          <template v-if="editingAliasId === alias.id">
+            <VTextField
+              v-model="editAliasDraft"
+              density="compact"
+              hide-details
+              :label="$t('Presence alias')"
+              @keyup.enter="saveEditAlias(alias)"
+            />
+            <VBtn
+              icon="mdi-check"
+              color="primary"
+              variant="tonal"
+              size="small"
+              :loading="editAliasLoading"
+              :disabled="!editAliasDraft.trim()"
+              @click="saveEditAlias(alias)"
+            />
+            <VBtn
+              icon="mdi-close"
+              variant="text"
+              size="small"
+              @click="cancelEditAlias"
+            />
+          </template>
+          <template v-else>
+            <VChip
+              size="small"
+              variant="tonal"
+              color="secondary"
+            >
+              {{ alias.alias }}
+            </VChip>
+            <VSpacer/>
+            <VBtn
+              icon="mdi-pencil-outline"
+              variant="text"
+              size="x-small"
+              density="compact"
+              :title="$t('Edit')"
+              @click="startEditAlias(alias)"
+            />
+            <VBtn
+              icon="mdi-close"
+              variant="text"
+              size="x-small"
+              density="compact"
+              color="error"
+              :title="$t('Delete')"
+              @click="deleteAlias(alias)"
+            />
+          </template>
         </div>
+        <VAlert
+          v-if="editAliasError"
+          class="mt-2"
+          variant="tonal"
+          density="compact"
+          color="error"
+          closable
+          :text="editAliasError"
+          @click:close="editAliasError = ''"
+        />
       </div>
       <VAlert
         v-else
@@ -372,4 +532,5 @@ export default {
       />
     </VCardText>
   </VCard>
+  <ConfirmationDialog ref="conf"/>
 </template>

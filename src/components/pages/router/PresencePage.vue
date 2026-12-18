@@ -3,13 +3,10 @@ import PresenceZoneCard from '../../chunks/presence/PresenceZoneCard.vue'
 import PresenceZoneForm from '../../chunks/presence/PresenceZoneForm.vue'
 import PresenceBindingForm from '../../chunks/presence/PresenceBindingForm.vue'
 import PresenceRuleForm from '../../chunks/presence/PresenceRuleForm.vue'
-import PresenceAliasForm from '../../chunks/presence/PresenceAliasForm.vue'
-import VoiceDictionaryCard from '../../chunks/presence/VoiceDictionaryCard.vue'
 import ConfirmationDialog from '../../chunks/ConfirmationDialog.vue'
 import ModalDialog from '../../chunks/ModalDialog.vue'
 import {
   createErrorNotification,
-  createSuccessNotification,
   createWarningNotification
 } from '../../../js/helpers/notificationHelper.js'
 
@@ -21,17 +18,13 @@ export default {
     PresenceZoneCard,
     PresenceZoneForm,
     PresenceBindingForm,
-    PresenceRuleForm,
-    PresenceAliasForm,
-    VoiceDictionaryCard
+    PresenceRuleForm
   },
   data() {
     return {
       zoneDialog: false,
       zoneModel: null,
-      aliasDialog: false,
-      aliasZoneId: null,
-      aliasModel: null,
+      helpPanels: [0],
       bindingDialog: false,
       bindingZoneId: null,
       bindingModel: null,
@@ -64,7 +57,6 @@ export default {
     this.$store.commit('setTitle', this.$t('Presence'))
     await Promise.allSettled([
       this.$store.dispatch('presence/getZones'),
-      this.$store.dispatch('presence/getVoiceIntents'),
       this.$store.dispatch('getCameras'),
       this.$store.dispatch('devices/getDevices'),
       this.$store.dispatch('locations/getLocations'),
@@ -90,59 +82,6 @@ export default {
     onZoneSaved() {
       this.zoneDialog = false
       this.zoneModel = null
-    },
-    openAddAlias(zone) {
-      this.aliasZoneId = zone.id
-      this.aliasModel = null
-      this.aliasDialog = true
-    },
-    openEditAlias({zone, alias}) {
-      this.aliasZoneId = zone.id
-      this.aliasModel = {...alias}
-      this.aliasDialog = true
-    },
-    onAliasSaved() {
-      this.aliasDialog = false
-      this.aliasModel = null
-      this.aliasZoneId = null
-    },
-    async deleteAlias({zone, alias}) {
-      const ok = await this.confirm({
-        title: this.$t('Delete alias'),
-        message: this.$t('Presence zone alias will be removed'),
-        okText: this.$t('Delete'),
-        okIcon: 'mdi-trash-can'
-      })
-      if (!ok) return
-      try {
-        await this.$store.dispatch('presence/deleteZoneAlias', {
-          zoneId: zone.id,
-          aliasId: alias.id
-        })
-      } catch (e) {
-        this.$store.commit('addNotification', createErrorNotification(
-          this.errorText(e, this.$t('Failed to delete presence alias'))
-        ))
-      }
-    },
-    async resetDictionary() {
-      const ok = await this.confirm({
-        title: this.$t('Reset voice dictionary'),
-        message: this.$t('Built-in phrases will be restored. Custom phrases will be kept.'),
-        okText: this.$t('Reset'),
-        okIcon: 'mdi-restore'
-      })
-      if (!ok) return
-      try {
-        await this.$store.dispatch('presence/resetVoiceDictionary')
-        this.$store.commit('addNotification', createSuccessNotification(
-          this.$t('Voice dictionary reset')
-        ))
-      } catch (e) {
-        this.$store.commit('addNotification', createErrorNotification(
-          this.errorText(e, this.$t('Failed to reset voice dictionary'))
-        ))
-      }
     },
     openAddBinding(zone) {
       this.bindingZoneId = zone.id
@@ -304,12 +243,42 @@ export default {
           @click="reload"
         />
         <VBtn
+          variant="tonal"
+          prepend-icon="mdi-book-open-page-variant-outline"
+          :text="$t('Voice command dictionary')"
+          :to="{name: 'presence-dictionary'}"
+        />
+        <VBtn
           color="primary"
           prepend-icon="mdi-plus"
           :text="$t('Add zone')"
           @click="openCreateZone"
         />
       </VCardText>
+    </VCard>
+
+    <VCard class="mb-4">
+      <VExpansionPanels
+        v-model="helpPanels"
+      >
+        <VExpansionPanel>
+          <VExpansionPanelTitle>
+            <div class="d-flex align-center ga-2">
+              <VIcon icon="mdi-help-circle-outline"/>
+              {{ $t('Presence quick start') }}
+            </div>
+          </VExpansionPanelTitle>
+          <VExpansionPanelText>
+            <ol class="pl-5 text-body-2">
+              <li class="mb-2">{{ $t('Presence quick start step 1') }}</li>
+              <li class="mb-2">{{ $t('Presence quick start step 2') }}</li>
+              <li class="mb-2">{{ $t('Presence quick start step 3') }}</li>
+              <li class="mb-2">{{ $t('Presence quick start step 4') }}</li>
+              <li class="mb-2">{{ $t('Presence quick start step 5') }}</li>
+            </ol>
+          </VExpansionPanelText>
+        </VExpansionPanel>
+      </VExpansionPanels>
     </VCard>
 
     <VCard class="mb-4">
@@ -363,11 +332,6 @@ export default {
       </VCardText>
     </VCard>
 
-    <VoiceDictionaryCard
-      class="mb-4"
-      @reset="resetDictionary"
-    />
-
     <VRow v-if="zones.length">
       <VCol
         v-for="zone in zones"
@@ -379,9 +343,6 @@ export default {
           :zone="zone"
           @edit-zone="openEditZone"
           @delete-zone="deleteZone"
-          @add-alias="openAddAlias"
-          @edit-alias="openEditAlias"
-          @delete-alias="deleteAlias"
           @add-binding="openAddBinding"
           @edit-binding="openEditBinding"
           @delete-binding="deleteBinding"
@@ -428,19 +389,6 @@ export default {
         :locations="locations"
         @saved="onZoneSaved"
         @cancel="zoneDialog = false"
-      />
-    </ModalDialog>
-
-    <ModalDialog
-      v-model="aliasDialog"
-      :title="aliasModel?.id ? $t('Edit presence alias') : $t('Add presence alias')"
-    >
-      <PresenceAliasForm
-        v-if="aliasDialog && aliasZoneId"
-        :zone-id="aliasZoneId"
-        :alias="aliasModel"
-        @saved="onAliasSaved"
-        @cancel="aliasDialog = false"
       />
     </ModalDialog>
 

@@ -1,28 +1,97 @@
 <script>
-import {createErrorNotification} from '../../../js/helpers/notificationHelper.js'
+import ConfirmationDialog from '../ConfirmationDialog.vue'
+import {createErrorNotification, createSuccessNotification} from '../../../js/helpers/notificationHelper.js'
 
 export default {
   name: 'VoiceDictionaryCard',
-  emits: ['reset'],
+  components: {
+    ConfirmationDialog
+  },
   data() {
     return {
-      drafts: {}
+      search: '',
+      statusFilter: 'all',
+      opened: [],
+      drafts: {},
+      addErrors: {},
+      editDialog: false,
+      editError: '',
+      editSaving: false,
+      editForm: {
+        id: null,
+        phrase: '',
+        enabled: true
+      }
     }
   },
   computed: {
     intents() {
       return this.$store.getters['presence/getVoiceIntents'] || []
+    },
+    processedIntents() {
+      const needle = this.search.trim().toLowerCase().replace(/ё/g, 'е')
+      return this.intents.map(intent => {
+        const all = intent.phrases || []
+        const phrases = all.filter(phrase => {
+          if (this.statusFilter === 'enabled' && !phrase.enabled) return false
+          if (this.statusFilter === 'disabled' && phrase.enabled) return false
+          if (!needle) return true
+          const text = (phrase.phrase || '').toLowerCase().replace(/ё/g, 'е')
+          const normalized = (phrase.normalized || '').toLowerCase().replace(/ё/g, 'е')
+          return text.includes(needle) || normalized.includes(needle)
+        })
+        return {
+          ...intent,
+          phrases,
+          totalPhrases: all.length,
+          enabledPhrases: all.filter(phrase => phrase.enabled).length
+        }
+      })
+    },
+    allOpened() {
+      return this.intents.length > 0 && this.opened.length >= this.intents.length
+    },
+    hasFilter() {
+      return !!this.search.trim() || this.statusFilter !== 'all'
+    },
+    statusFilters() {
+      return [
+        {value: 'all', title: this.$t('All phrases')},
+        {value: 'enabled', title: this.$t('Enabled only')},
+        {value: 'disabled', title: this.$t('Disabled only')}
+      ]
+    }
+  },
+  watch: {
+    search() {
+      this.expandMatches()
+    },
+    statusFilter() {
+      this.expandMatches()
     }
   },
   methods: {
     errorText(e, fallback) {
       const detail = e?.response?.data?.detail
-      return typeof detail === 'string' ? detail : fallback
+      if (typeof detail === 'string') return detail
+      if (Array.isArray(detail)) {
+        return detail.map(item => item?.msg || String(item)).join('; ')
+      }
+      return fallback
     },
     notifyError(e, fallback) {
       this.$store.commit('addNotification', createErrorNotification(
         this.errorText(e, fallback)
       ))
+    },
+    expandMatches() {
+      if (!this.hasFilter) return
+      this.opened = this.processedIntents
+        .filter(intent => intent.phrases.length)
+        .map(intent => intent.id)
+    },
+    toggleAllPanels() {
+      this.opened = this.allOpened ? [] : this.intents.map(intent => intent.id)
     },
     draftValue(intent) {
       return (this.drafts[intent.id] || '').trim()
@@ -40,28 +109,75 @@ export default {
     async addPhrase(intent) {
       const phrase = this.draftValue(intent)
       if (!phrase) return
+      this.addErrors = {...this.addErrors, [intent.id]: ''}
       try {
         await this.$store.dispatch('presence/createVoicePhrase', {
           intentId: intent.id,
           phrase
         })
         this.drafts[intent.id] = ''
+        this.$store.commit('addNotification', createSuccessNotification(
+          this.$t('Voice phrase added')
+        ))
+        if (!this.opened.includes(intent.id)) {
+          this.opened = [...this.opened, intent.id]
+        }
       } catch (e) {
+        const detail = this.errorText(e, this.$t('Failed to add voice phrase'))
+        this.addErrors = {...this.addErrors, [intent.id]: detail}
         this.notifyError(e, this.$t('Failed to add voice phrase'))
       }
     },
-    async togglePhrase(phrase) {
+    async togglePhrase(phrase, enabled) {
+      if (phrase.enabled === enabled) return
       try {
         await this.$store.dispatch('presence/updateVoicePhrase', {
           phraseId: phrase.id,
           phrase: phrase.phrase,
-          enabled: !phrase.enabled
+          enabled
         })
       } catch (e) {
         this.notifyError(e, this.$t('Failed to update voice phrase'))
       }
     },
+    openEditPhrase(phrase) {
+      this.editError = ''
+      this.editForm = {
+        id: phrase.id,
+        phrase: phrase.phrase,
+        enabled: phrase.enabled
+      }
+      this.editDialog = true
+    },
+    async saveEditPhrase() {
+      const phrase = this.editForm.phrase.trim()
+      if (!phrase || this.editSaving) return
+      this.editSaving = true
+      this.editError = ''
+      try {
+        await this.$store.dispatch('presence/updateVoicePhrase', {
+          phraseId: this.editForm.id,
+          phrase,
+          enabled: this.editForm.enabled
+        })
+        this.$store.commit('addNotification', createSuccessNotification(
+          this.$t('Voice phrase saved')
+        ))
+        this.editDialog = false
+      } catch (e) {
+        this.editError = this.errorText(e, this.$t('Failed to update voice phrase'))
+      } finally {
+        this.editSaving = false
+      }
+    },
     async removePhrase(phrase) {
+      const ok = await this.$refs.conf.show({
+        title: this.$t('Delete phrase'),
+        message: this.$t('Voice phrase will be deleted'),
+        okText: this.$t('Delete'),
+        okIcon: 'mdi-trash-can-outline'
+      })
+      if (!ok) return
       try {
         await this.$store.dispatch('presence/deleteVoicePhrase', phrase.id)
       } catch (e) {
@@ -74,103 +190,246 @@ export default {
 
 <template>
   <VCard class="mb-4">
-    <template #title>
-      <div class="d-flex align-center ga-2">
-        <VIcon icon="mdi-book-open-page-variant-outline"/>
-        {{ $t('Voice command dictionary') }}
-      </div>
-    </template>
-    <template #append>
-      <VBtn
-        variant="tonal"
-        size="small"
-        prepend-icon="mdi-restore"
-        :text="$t('Reset dictionary')"
-        @click="$emit('reset')"
-      />
-    </template>
     <VCardText>
-      <div class="text-body-2 text-medium-emphasis mb-4">
-        {{ $t('Voice dictionary subtitle') }}
+      <div class="d-flex flex-wrap align-center ga-2 mb-4">
+        <VTextField
+          v-model="search"
+          class="flex-grow-1"
+          density="compact"
+          hide-details
+          clearable
+          prepend-inner-icon="mdi-magnify"
+          :label="$t('Search phrases')"
+          style="min-width: 240px"
+        />
+        <VSelect
+          v-model="statusFilter"
+          density="compact"
+          hide-details
+          :items="statusFilters"
+          item-value="value"
+          item-title="title"
+          :label="$t('Phrase status')"
+          style="max-width: 220px"
+        />
+        <VBtn
+          variant="tonal"
+          prepend-icon="mdi-unfold-more-horizontal"
+          :text="allOpened ? $t('Collapse all') : $t('Expand all')"
+          @click="toggleAllPanels"
+        />
       </div>
-      <VAlert
-        v-if="!intents.length"
-        variant="tonal"
-        color="grey"
-        :text="$t('Dictionary is empty')"
-      />
-      <div
-        v-for="intent in intents"
-        :key="intent.id"
-        class="mb-4 pa-3 rounded border"
+
+      <div class="text-caption text-medium-emphasis mb-3">
+        {{ $t('Voice dictionary matching hint') }}
+      </div>
+
+      <VExpansionPanels
+        v-model="opened"
+        multiple
       >
-        <div class="d-flex flex-wrap align-center ga-2">
-          <div class="text-subtitle-2 font-weight-medium">
-            {{ intent.title }}
-          </div>
-          <VChip
-            size="small"
-            variant="text"
-          >
-            {{ intent.code }}
-          </VChip>
-          <VChip
-            size="small"
-            variant="tonal"
-            color="secondary"
-          >
-            {{ $t('Priority') }}: {{ intent.priority }}
-          </VChip>
-          <VSpacer/>
-          <VSwitch
-            :model-value="intent.enabled"
-            color="primary"
-            density="compact"
-            hide-details
-            :label="intent.enabled ? $t('Enabled') : $t('Disabled')"
-            @update:model-value="toggleIntent(intent, $event)"
-          />
-        </div>
-        <div
-          v-if="intent.description"
-          class="text-caption text-medium-emphasis mt-1 mb-2"
+        <VExpansionPanel
+          v-for="intent in processedIntents"
+          :key="intent.id"
+          :value="intent.id"
         >
-          {{ intent.description }}
-        </div>
-        <div class="d-flex flex-wrap ga-1 mb-2 mt-2">
-          <VChip
-            v-for="phrase in intent.phrases"
-            :key="phrase.id"
-            size="small"
-            closable
-            :color="phrase.enabled ? 'primary' : 'default'"
-            :variant="phrase.enabled ? 'tonal' : 'outlined'"
-            :title="phrase.enabled ? $t('Enabled') : $t('Disabled')"
-            @click="togglePhrase(phrase)"
-            @click:close="removePhrase(phrase)"
-          >
-            {{ phrase.phrase }}
-          </VChip>
-        </div>
-        <div class="d-flex align-center ga-2 mt-2">
+          <VExpansionPanelTitle>
+            <div class="d-flex flex-wrap align-center ga-2">
+              <span class="text-subtitle-2 font-weight-medium">
+                {{ intent.title }}
+              </span>
+              <VChip
+                size="small"
+                variant="text"
+              >
+                {{ intent.code }}
+              </VChip>
+              <VChip
+                size="small"
+                variant="tonal"
+                color="secondary"
+              >
+                {{ $t('Priority') }}: {{ intent.priority }}
+              </VChip>
+              <VChip
+                size="small"
+                variant="text"
+              >
+                {{ intent.phrases.length }} / {{ intent.totalPhrases }}
+                · {{ $t('Enabled') }}: {{ intent.enabledPhrases }}
+              </VChip>
+              <VChip
+                v-if="!intent.enabled"
+                size="small"
+                variant="tonal"
+                color="warning"
+              >
+                {{ $t('Disabled') }}
+              </VChip>
+            </div>
+          </VExpansionPanelTitle>
+
+          <VExpansionPanelText>
+            <div class="d-flex flex-wrap align-center ga-2 mb-3">
+              <div class="text-caption text-medium-emphasis flex-grow-1">
+                {{ intent.description }}
+              </div>
+              <VSwitch
+                :model-value="intent.enabled"
+                color="primary"
+                density="compact"
+                hide-details
+                :label="intent.enabled ? $t('Enabled') : $t('Disabled')"
+                @update:model-value="toggleIntent(intent, $event)"
+              />
+            </div>
+
+            <div class="d-flex flex-wrap align-center ga-2 mb-3">
+              <VTextField
+                :model-value="drafts[intent.id] || ''"
+                class="flex-grow-1"
+                density="compact"
+                hide-details
+                :label="$t('Add phrase to intent')"
+                :placeholder="$t('Voice phrase placeholder')"
+                prepend-inner-icon="mdi-message-text-plus-outline"
+                @update:model-value="drafts[intent.id] = $event"
+                @keyup.enter="addPhrase(intent)"
+              />
+              <VBtn
+                color="primary"
+                variant="tonal"
+                prepend-icon="mdi-plus"
+                :loading="false"
+                :disabled="!draftValue(intent)"
+                :text="$t('Add')"
+                @click="addPhrase(intent)"
+              />
+            </div>
+            <VAlert
+              v-if="addErrors[intent.id]"
+              class="mb-3"
+              variant="tonal"
+              density="compact"
+              color="error"
+              closable
+              :text="addErrors[intent.id]"
+              @click:close="addErrors = {...addErrors, [intent.id]: ''}"
+            />
+
+            <VList
+              v-if="intent.phrases.length"
+              density="compact"
+              class="pa-0"
+            >
+              <VListItem
+                v-for="phrase in intent.phrases"
+                :key="phrase.id"
+                class="px-2 rounded mb-1"
+                border
+              >
+                <template #prepend>
+                  <VSwitch
+                    :model-value="phrase.enabled"
+                    color="primary"
+                    density="compact"
+                    hide-details
+                    class="mr-2"
+                    @update:model-value="togglePhrase(phrase, $event)"
+                  />
+                </template>
+                <VListItemTitle
+                  class="text-body-2"
+                  :class="!phrase.enabled ? 'text-disabled' : ''"
+                >
+                  {{ phrase.phrase }}
+                </VListItemTitle>
+                <VListItemSubtitle class="text-caption">
+                  {{ phrase.is_builtin ? $t('Built-in phrase') : $t('Custom phrase') }}
+                  · {{ phrase.enabled ? $t('Enabled') : $t('Disabled') }}
+                </VListItemSubtitle>
+                <template #append>
+                  <VBtn
+                    icon="mdi-pencil-outline"
+                    variant="text"
+                    size="small"
+                    density="compact"
+                    :title="$t('Edit')"
+                    @click="openEditPhrase(phrase)"
+                  />
+                  <VBtn
+                    icon="mdi-trash-can-outline"
+                    variant="text"
+                    size="small"
+                    density="compact"
+                    color="error"
+                    :title="$t('Delete')"
+                    @click="removePhrase(phrase)"
+                  />
+                </template>
+              </VListItem>
+            </VList>
+            <VAlert
+              v-else
+              variant="tonal"
+              density="compact"
+              color="grey"
+              :text="hasFilter ? $t('No phrases match filter') : $t('No phrases yet')"
+            />
+          </VExpansionPanelText>
+        </VExpansionPanel>
+      </VExpansionPanels>
+    </VCardText>
+
+    <VDialog
+      v-model="editDialog"
+      persistent
+      max-width="520"
+    >
+      <VCard :title="$t('Edit phrase')">
+        <VCardText>
           <VTextField
-            :model-value="drafts[intent.id] || ''"
-            density="compact"
+            v-model="editForm.phrase"
+            :label="$t('Phrase text')"
+            prepend-inner-icon="mdi-message-text-outline"
+            autofocus
+            @keyup.enter="saveEditPhrase"
+          />
+          <VSwitch
+            v-model="editForm.enabled"
+            class="mt-3"
+            color="primary"
             hide-details
-            :label="$t('Add phrase')"
-            @update:model-value="drafts[intent.id] = $event"
-            @keyup.enter="addPhrase(intent)"
+            :label="$t('Enabled')"
+          />
+          <VAlert
+            v-if="editError"
+            class="mt-3"
+            variant="tonal"
+            density="compact"
+            color="error"
+            :text="editError"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer/>
+          <VBtn
+            variant="text"
+            :text="$t('Cancel')"
+            @click="editDialog = false"
           />
           <VBtn
-            size="small"
-            variant="tonal"
             color="primary"
-            icon="mdi-plus"
-            :disabled="!draftValue(intent)"
-            @click="addPhrase(intent)"
+            variant="tonal"
+            :loading="editSaving"
+            :disabled="!editForm.phrase.trim()"
+            :text="$t('Save')"
+            @click="saveEditPhrase"
           />
-        </div>
-      </div>
-    </VCardText>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <ConfirmationDialog ref="conf"/>
   </VCard>
 </template>
