@@ -13,6 +13,7 @@ import sensors from './modules/sensors/index.js'
 import widgets from './modules/widgets/index.js'
 import dashboards from './modules/dashboards/index.js'
 import backups from './modules/backups/index.js'
+import presence from './modules/presence/index.js'
 
 const store = createStore({
   actions,
@@ -29,7 +30,8 @@ const store = createStore({
     sensors,
     widgets,
     dashboards,
-    backups
+    backups,
+    presence
   }
 })
 export default store

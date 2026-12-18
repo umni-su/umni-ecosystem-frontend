@@ -1,0 +1,8 @@
+export default {
+  getZones(state) {
+    return state.zones
+  },
+  getVoiceStatus(state) {
+    return state.voiceStatus
+  }
+}

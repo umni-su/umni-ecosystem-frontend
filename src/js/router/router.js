@@ -10,6 +10,7 @@ import ServicesSettings from '../../components/pages/router/settings/ServicesSet
 import StorageSettings from '../../components/pages/router/settings/StorageSettings.vue'
 import CamerasPage from '../../components/pages/router/CamerasPage.vue'
 import CameraPage from '../../components/pages/router/CameraPage.vue'
+import PresencePage from '../../components/pages/router/PresencePage.vue'
 import CameraEventsPage from '../../components/pages/router/CameraEventsPage.vue'
 import CameraEventPage from '../../components/pages/router/CameraEventPage.vue'
 import RulesPage from '../../components/pages/router/RulesPage.vue'
@@ -108,6 +109,11 @@ const routes = [
         }
       }
     ]
+  },
+  {
+    path: '/presence',
+    name: 'presence',
+    component: PresencePage
   },
   {
     path: '/rules',

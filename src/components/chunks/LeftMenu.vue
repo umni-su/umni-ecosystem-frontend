@@ -25,9 +25,10 @@ export default {
       :to="{name: 'cameras'}"
     />
     <VListItem
-      :title="$t('Access control')"
+      :title="$t('Presence')"
       class="py-4"
-      prepend-icon="mdi-hand-back-left-outline"
+      prepend-icon="mdi-home-heart"
+      :to="{name: 'presence'}"
     />
 
     <VListItem
