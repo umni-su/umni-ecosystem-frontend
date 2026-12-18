@@ -10,6 +10,9 @@ export default {
   emits: [
     'edit-zone',
     'delete-zone',
+    'add-alias',
+    'edit-alias',
+    'delete-alias',
     'add-binding',
     'edit-binding',
     'delete-binding',
@@ -173,6 +176,60 @@ export default {
       >
         {{ zone.description }}
       </div>
+
+      <div class="d-flex align-center justify-space-between mb-1">
+        <div class="text-subtitle-2">
+          {{ $t('Presence zone aliases') }}
+        </div>
+        <VBtn
+          size="small"
+          variant="tonal"
+          prepend-icon="mdi-plus"
+          :text="$t('Add alias')"
+          @click="$emit('add-alias', zone)"
+        />
+      </div>
+      <div
+        v-if="zone.aliases?.length"
+        class="d-flex flex-wrap ga-2 mb-3"
+      >
+        <div
+          v-for="alias in zone.aliases"
+          :key="alias.id"
+          class="d-inline-flex align-center rounded border px-1"
+        >
+          <VChip
+            size="small"
+            variant="tonal"
+            color="secondary"
+          >
+            {{ alias.alias }}
+          </VChip>
+          <VBtn
+            icon="mdi-pencil-outline"
+            variant="text"
+            size="x-small"
+            density="compact"
+            @click="$emit('edit-alias', {zone, alias})"
+          />
+          <VBtn
+            icon="mdi-close"
+            variant="text"
+            size="x-small"
+            density="compact"
+            color="error"
+            @click="$emit('delete-alias', {zone, alias})"
+          />
+        </div>
+      </div>
+      <VAlert
+        v-else
+        variant="tonal"
+        density="compact"
+        color="grey"
+        class="mb-3"
+        :text="$t('No aliases yet')"
+      />
 
       <div class="d-flex align-center justify-space-between mb-1">
         <div class="text-subtitle-2">

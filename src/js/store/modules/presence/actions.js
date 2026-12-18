@@ -121,5 +121,75 @@ export default {
   async voiceCommand(_, payload) {
     const res = await axios.post('/api/voice/command', payload)
     return res.data
+  },
+  async getVoiceIntents({commit}) {
+    const res = await axios.get('/api/voice/intents')
+    if (res) {
+      commit('setIntents', res.data)
+      return res.data
+    }
+  },
+  async updateVoiceIntent({commit}, {intentId, enabled}) {
+    const res = await axios.put(`/api/voice/intents/${intentId}`, {enabled})
+    if (res) {
+      commit('saveIntent', res.data)
+      return res.data
+    }
+  },
+  async createVoicePhrase({commit}, {intentId, phrase}) {
+    const res = await axios.post('/api/voice/phrases', {
+      intent_id: intentId,
+      phrase,
+      enabled: true
+    })
+    if (res) {
+      commit('savePhrase', res.data)
+      return res.data
+    }
+  },
+  async updateVoicePhrase({commit}, {phraseId, phrase, enabled}) {
+    const res = await axios.put(`/api/voice/phrases/${phraseId}`, {phrase, enabled})
+    if (res) {
+      commit('savePhrase', res.data)
+      return res.data
+    }
+  },
+  async deleteVoicePhrase({commit}, phraseId) {
+    const res = await axios.delete(`/api/voice/phrases/${phraseId}`)
+    if (res) {
+      commit('removePhrase', phraseId)
+      return res.data
+    }
+  },
+  async resetVoiceDictionary({commit}) {
+    const res = await axios.post('/api/voice/phrases/reset')
+    if (res) {
+      commit('setIntents', res.data)
+      return res.data
+    }
+  },
+  async addZoneAlias({commit}, {zoneId, alias}) {
+    const res = await axios.post(`/api/presence/zones/${zoneId}/aliases`, {alias})
+    if (res) {
+      commit('saveZone', res.data)
+      return res.data
+    }
+  },
+  async updateZoneAlias({commit}, {zoneId, aliasId, alias}) {
+    const res = await axios.put(
+      `/api/presence/zones/${zoneId}/aliases/${aliasId}`,
+      {alias}
+    )
+    if (res) {
+      commit('saveZone', res.data)
+      return res.data
+    }
+  },
+  async deleteZoneAlias({commit}, {zoneId, aliasId}) {
+    const res = await axios.delete(`/api/presence/zones/${zoneId}/aliases/${aliasId}`)
+    if (res) {
+      commit('saveZone', res.data)
+      return res.data
+    }
   }
 }

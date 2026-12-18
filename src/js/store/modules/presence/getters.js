@@ -4,5 +4,8 @@ export default {
   },
   getVoiceStatus(state) {
     return state.voiceStatus
+  },
+  getVoiceIntents(state) {
+    return state.intents
   }
 }

@@ -16,5 +16,35 @@ export default {
   },
   setVoiceStatus(state, status) {
     state.voiceStatus = status
+  },
+  setIntents(state, intents) {
+    state.intents = intents
+  },
+  saveIntent(state, intent) {
+    const index = state.intents.findIndex(item => item.id === intent.id)
+    if (index >= 0) {
+      state.intents[index] = intent
+    }
+  },
+  savePhrase(state, phrase) {
+    for (const intent of state.intents) {
+      const index = (intent.phrases || []).findIndex(item => item.id === phrase.id)
+      if (index >= 0) {
+        intent.phrases[index] = phrase
+        return
+      }
+      if (intent.id === phrase.intent_id) {
+        if (!intent.phrases) intent.phrases = []
+        intent.phrases.push(phrase)
+        return
+      }
+    }
+  },
+  removePhrase(state, phraseId) {
+    for (const intent of state.intents) {
+      if (intent.phrases) {
+        intent.phrases = intent.phrases.filter(item => item.id !== phraseId)
+      }
+    }
   }
 }
