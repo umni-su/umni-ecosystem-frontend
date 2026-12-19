@@ -1,5 +1,6 @@
 <script>
 import VoiceDictionaryCard from '../../chunks/presence/VoiceDictionaryCard.vue'
+import VoiceIntentForm from '../../chunks/presence/VoiceIntentForm.vue'
 import ConfirmationDialog from '../../chunks/ConfirmationDialog.vue'
 import {
   createErrorNotification,
@@ -10,12 +11,15 @@ export default {
   name: 'PresenceDictionaryPage',
   components: {
     VoiceDictionaryCard,
+    VoiceIntentForm,
     ConfirmationDialog
   },
   data() {
     return {
       loading: false,
-      loadError: ''
+      loadError: '',
+      formOpen: false,
+      formIntent: null
     }
   },
   computed: {
@@ -28,6 +32,7 @@ export default {
   },
   async created() {
     this.$store.commit('setTitle', this.$t('Voice command dictionary'))
+    this.$store.dispatch('devices/getDevices')
     await this.loadIntents()
   },
   methods: {
@@ -49,6 +54,10 @@ export default {
         return detail.map(item => item?.msg || String(item)).join('; ')
       }
       return fallback
+    },
+    openForm(intent = null) {
+      this.formIntent = intent
+      this.formOpen = true
     },
     async resetDictionary() {
       const ok = await this.$refs.conf.show({
@@ -98,6 +107,13 @@ export default {
           prepend-icon="mdi-arrow-left"
           :text="$t('Back to presence')"
           :to="{name: 'presence'}"
+        />
+        <VBtn
+          color="primary"
+          variant="tonal"
+          prepend-icon="mdi-plus"
+          :text="$t('New voice command')"
+          @click="openForm()"
         />
         <VBtn
           variant="tonal"
@@ -152,7 +168,10 @@ export default {
       class="mb-4"
     />
 
-    <VoiceDictionaryCard v-if="!loading && intents.length" />
+    <VoiceDictionaryCard
+      v-if="!loading && intents.length"
+      @edit="openForm"
+    />
 
     <VEmptyState
       v-else-if="!loading && !loadError"
@@ -179,6 +198,11 @@ export default {
         />
       </template>
     </VEmptyState>
+
+    <VoiceIntentForm
+      v-model="formOpen"
+      :intent="formIntent"
+    />
 
     <ConfirmationDialog ref="conf"/>
   </VSheet>

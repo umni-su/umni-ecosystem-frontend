@@ -1,12 +1,14 @@
 <script>
 import ConfirmationDialog from '../ConfirmationDialog.vue'
 import {createErrorNotification, createSuccessNotification} from '../../../js/helpers/notificationHelper.js'
+import {sensorItems, stepLabel} from '../../../js/helpers/voiceIntentSteps.js'
 
 export default {
   name: 'VoiceDictionaryCard',
   components: {
     ConfirmationDialog
   },
+  emits: ['edit'],
   data() {
     return {
       search: '',
@@ -78,6 +80,28 @@ export default {
         return detail.map(item => item?.msg || String(item)).join('; ')
       }
       return fallback
+    },
+    stepText(step) {
+      const items = sensorItems(this.$store.getters['devices/getDevices'] || [])
+      const sensor = items.find(item => item.value === step.sensor_id)
+      return stepLabel(step, key => this.$t(key), sensor?.title)
+    },
+    async removeIntent(intent) {
+      const ok = await this.$refs.conf.show({
+        title: this.$t('Delete voice command'),
+        message: this.$t('Voice command will be deleted'),
+        okText: this.$t('Delete'),
+        okIcon: 'mdi-trash-can-outline'
+      })
+      if (!ok) return
+      try {
+        await this.$store.dispatch('presence/deleteVoiceIntent', intent.id)
+        this.$store.commit('addNotification', createSuccessNotification(
+          this.$t('Voice command deleted')
+        ))
+      } catch (e) {
+        this.notifyError(e, this.$t('Failed to delete voice command'))
+      }
     },
     notifyError(e, fallback) {
       this.$store.commit('addNotification', createErrorNotification(
@@ -259,6 +283,14 @@ export default {
                 · {{ $t('Enabled') }}: {{ intent.enabledPhrases }}
               </VChip>
               <VChip
+                v-if="!intent.is_builtin"
+                size="small"
+                variant="tonal"
+                color="primary"
+              >
+                {{ $t('Custom command') }}
+              </VChip>
+              <VChip
                 v-if="!intent.enabled"
                 size="small"
                 variant="tonal"
@@ -284,6 +316,39 @@ export default {
               />
             </div>
 
+            <div
+              v-if="intent.steps.length || !intent.is_builtin"
+              class="d-flex flex-wrap align-center ga-2 mb-3"
+            >
+              <VChip
+                v-for="(step, index) in intent.steps"
+                :key="index"
+                size="small"
+                variant="outlined"
+                prepend-icon="mdi-lightning-bolt-outline"
+              >
+                {{ stepText(step) }}
+              </VChip>
+              <VSpacer/>
+              <template v-if="!intent.is_builtin">
+                <VBtn
+                  variant="tonal"
+                  size="small"
+                  prepend-icon="mdi-pencil-outline"
+                  :text="$t('Edit')"
+                  @click="$emit('edit', intent)"
+                />
+                <VBtn
+                  variant="tonal"
+                  size="small"
+                  color="error"
+                  prepend-icon="mdi-trash-can-outline"
+                  :text="$t('Delete')"
+                  @click="removeIntent(intent)"
+                />
+              </template>
+            </div>
+
             <div class="d-flex flex-wrap align-center ga-2 mb-3">
               <VTextField
                 :model-value="drafts[intent.id] || ''"
@@ -292,7 +357,7 @@ export default {
                 hide-details
                 :label="$t('Add phrase to intent')"
                 :placeholder="$t('Voice phrase placeholder')"
-                prepend-inner-icon="mdi-message-text-plus-outline"
+                prepend-inner-icon="mdi-message-plus-outline"
                 @update:model-value="drafts[intent.id] = $event"
                 @keyup.enter="addPhrase(intent)"
               />

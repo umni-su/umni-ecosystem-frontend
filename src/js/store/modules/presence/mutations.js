@@ -26,6 +26,9 @@ export default {
       state.intents[index] = intent
     }
   },
+  removeIntent(state, intentId) {
+    state.intents = state.intents.filter(item => item.id !== intentId)
+  },
   savePhrase(state, phrase) {
     for (const intent of state.intents) {
       const index = (intent.phrases || []).findIndex(item => item.id === phrase.id)

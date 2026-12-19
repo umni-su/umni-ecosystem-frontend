@@ -136,6 +136,32 @@ export default {
       return res.data
     }
   },
+  async createVoiceIntent({dispatch}, {phrases, ...payload}) {
+    const res = await axios.post('/api/voice/intents', payload)
+    const intent = res.data
+    try {
+      for (const phrase of phrases) {
+        await axios.post('/api/voice/phrases', {intent_id: intent.id, phrase, enabled: true})
+      }
+    } finally {
+      await dispatch('getVoiceIntents')
+    }
+    return intent
+  },
+  async updateVoiceIntentConfig({commit}, {intentId, payload}) {
+    const res = await axios.put(`/api/voice/intents/${intentId}/config`, payload)
+    if (res) {
+      commit('saveIntent', res.data)
+      return res.data
+    }
+  },
+  async deleteVoiceIntent({commit}, intentId) {
+    const res = await axios.delete(`/api/voice/intents/${intentId}`)
+    if (res) {
+      commit('removeIntent', intentId)
+      return res.data
+    }
+  },
   async createVoicePhrase({commit}, {intentId, phrase}) {
     const res = await axios.post('/api/voice/phrases', {
       intent_id: intentId,
