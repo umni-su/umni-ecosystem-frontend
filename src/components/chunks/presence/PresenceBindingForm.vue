@@ -93,12 +93,6 @@ export default {
       }))
     }
   },
-  watch: {
-    'form.entity_type'() {
-      this.form.entity_id = null
-      this.form.role = DEFAULT_ROLE[this.form.entity_type] || 'presence'
-    }
-  },
   created() {
     if (this.binding) {
       this.form = {
@@ -110,6 +104,11 @@ export default {
     }
   },
   methods: {
+    changeEntityType(type) {
+      this.form.entity_type = type
+      this.form.entity_id = null
+      this.form.role = DEFAULT_ROLE[type] || 'presence'
+    },
     async save() {
       if (!this.form.entity_id || this.saving) {
         return
@@ -153,8 +152,9 @@ export default {
 <template>
   <VForm @submit.prevent="save">
     <VSelect
-      v-model="form.entity_type"
+      :model-value="form.entity_type"
       :label="$t('Presence component type')"
+      @update:model-value="changeEntityType"
       :items="entityTypes"
       item-value="value"
       item-title="title"
