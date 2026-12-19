@@ -249,7 +249,7 @@ export default {
         form.append('cover', cover)
       }
       try {
-        const saved = await this.$store.dispatch('updateSensor', {id: this.activeSensor.id, form})
+        const saved = await this.$store.dispatch('sensors/updateSensor', {id: this.activeSensor.id, form})
         this.activeSensor.visible_name = saved.visible_name
         this.edit = false
         this.cover = null
