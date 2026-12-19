@@ -49,7 +49,7 @@ export default {
   timeFormat: 'HH:mm',
   systemInfo: null,
   uiNotifications: [],
-  services: [],
+  services: {ready: false, services: []},
   storages: [],
   storageTypes: [],
   cameras: [],

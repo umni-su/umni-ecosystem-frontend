@@ -249,40 +249,10 @@ export default {
   /**
      * SERVICES
      */
-  async getServices({commit}, data) {
-    commit('setLoading', true)
-    const res = await axios.get(`${API}services`, data).finally(() => {
-      commit('setLoading', false)
-    })
+  async getServices({commit}) {
+    const res = await axios.get(`${API}services`)
     if (res) {
       commit('setServices', res.data)
-      return res.data
-    }
-  },
-  async stopService({commit}, name) {
-    commit('setLoading', true)
-    const res = await axios.post(`${API}services/${name}/stop`).finally(() => {
-      commit('setLoading', false)
-    })
-    if (res) {
-      return res.data
-    }
-  },
-  async startService({commit}, name) {
-    commit('setLoading', true)
-    const res = await axios.post(`${API}services/${name}/start`).finally(() => {
-      commit('setLoading', false)
-    })
-    if (res) {
-      return res.data
-    }
-  },
-  async restartService({commit}, name) {
-    commit('setLoading', true)
-    const res = await axios.post(`${API}services/${name}/restart`).finally(() => {
-      commit('setLoading', false)
-    })
-    if (res) {
       return res.data
     }
   },
