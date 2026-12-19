@@ -30,13 +30,9 @@ export default {
     return res.data
   },
 
-  async updateSensor({commit}, data) {
+  async updateSensor({commit}, {id, form}) {
     commit('setLoading', true, {root: true})
-    const res = await axios.patch(`/api/sensors/${data.id}`, data, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      }
-    }).finally(() => {
+    const res = await axios.patch(`/api/sensors/${id}`, form).finally(() => {
       commit('setLoading', false, {root: true})
     })
     return res.data

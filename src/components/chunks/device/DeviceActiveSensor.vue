@@ -242,13 +242,23 @@ export default {
       await this.loadHistory()
     },
     async saveSensor() {
-      const data = {
-        id: this.activeSensor.id,
-        visible_name: this.activeSensor.visible_name,
-        cover: this.cover
+      const form = new FormData()
+      form.append('visible_name', this.activeSensor.visible_name ?? '')
+      const cover = this.cover?.[0]
+      if (cover) {
+        form.append('cover', cover)
       }
-      if (await this.$store.dispatch('updateSensor', data)) {
+      try {
+        const saved = await this.$store.dispatch('updateSensor', {id: this.activeSensor.id, form})
+        this.activeSensor.visible_name = saved.visible_name
         this.edit = false
+        this.cover = null
+        if (cover) {
+          await this.getCover()
+        }
+      } catch (e) {
+        const detail = e?.response?.data?.detail || e?.message || e
+        this.$store.commit('addNotification', createErrorNotification(String(detail)))
       }
     },
     async getCover() {
